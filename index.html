@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>사각형의 진화 & 조건 크래프팅 랩 (중2 수학 기하)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for Sound Effects -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Pretendard:wght@400;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap');
+    
+    body {
+      font-family: 'Pretendard', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-rune {
+      font-family: 'Cinzel', serif;
+    }
+    
+    /* Cyber-Arcane Background */
+    .craft-bg {
+      background-color: #050711;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.22) 0%, transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
+        radial-gradient(circle at 0% 100%, rgba(56, 189, 248, 0.18) 0%, transparent 60%),
+        repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.5) 3px, rgba(0, 0, 0, 0.5) 6px);
+    }
+
+    /* Runic Stone Styles */
+    .rune-stone {
+      position: relative;
+      background: radial-gradient(120% 120% at 30% 20%, #1e293b 0%, #0f172a 60%, #030712 100%);
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      border-radius: 16px;
+      box-shadow: 
+        inset 0 2px 4px rgba(255, 255, 255, 0.15),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.8),
+        0 8px 20px rgba(0, 0, 0, 0.6);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow: hidden;
+    }
+    .rune-stone::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      pointer-events: none;
+    }
+    .rune-stone:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 
+        inset 0 2px 8px rgba(255, 255, 255, 0.3),
+        0 12px 28px -4px rgba(168, 85, 247, 0.45);
+    }
+
+    /* Rune Colors */
+    .rune-parallel { border-color: rgba(56, 189, 248, 0.4); }
+    .rune-parallel:hover { border-color: #38bdf8; box-shadow: 0 0 25px rgba(56, 189, 248, 0.45); }
+    .rune-parallel .glyph-glow { color: #7dd3fc; filter: drop-shadow(0 0 6px #38bdf8); }
+
+    .rune-angle { border-color: rgba(251, 191, 36, 0.4); }
+    .rune-angle:hover { border-color: #fbbf24; box-shadow: 0 0 25px rgba(251, 191, 36, 0.45); }
+    .rune-angle .glyph-glow { color: #fde68a; filter: drop-shadow(0 0 6px #fbbf24); }
+
+    .rune-side { border-color: rgba(52, 211, 153, 0.4); }
+    .rune-side:hover { border-color: #34d399; box-shadow: 0 0 25px rgba(52, 211, 153, 0.45); }
+    .rune-side .glyph-glow { color: #a7f3d0; filter: drop-shadow(0 0 6px #34d399); }
+
+    .rune-diag { border-color: rgba(192, 132, 252, 0.4); }
+    .rune-diag:hover { border-color: #c084fc; box-shadow: 0 0 25px rgba(192, 132, 252, 0.45); }
+    .rune-diag .glyph-glow { color: #e9d5ff; filter: drop-shadow(0 0 6px #c084fc); }
+
+    .rune-astral { border-color: rgba(244, 114, 182, 0.4); }
+    .rune-astral:hover { border-color: #f472b6; box-shadow: 0 0 25px rgba(244, 114, 182, 0.45); }
+    .rune-astral .glyph-glow { color: #fbcfe8; filter: drop-shadow(0 0 6px #f472b6); }
+
+    .rune-stone.equipped {
+      border-color: #34d399;
+      background: radial-gradient(circle at 50% 50%, #064e3b 0%, #022c22 100%);
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.5), inset 0 0 12px rgba(52, 211, 153, 0.3);
+      opacity: 0.65;
+      transform: scale(0.96);
+    }
+
+    /* Sockets */
+    .socket-altar {
+      background: radial-gradient(circle at 50% 50%, #131b2e 0%, #090d16 100%);
+      border: 2px dashed rgba(168, 85, 247, 0.4);
+      border-radius: 20px;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+      position: relative;
+    }
+    .socket-altar.filled {
+      border: 2px solid #a855f7;
+      background: radial-gradient(circle at 50% 30%, #3b0764 0%, #1e1035 70%, #090d16 100%);
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.4), inset 0 0 20px rgba(168, 85, 247, 0.3);
+    }
+
+    /* Morph & Snap Screens */
+    .morph-screen, .sandbox-screen {
+      background: radial-gradient(circle, #0b1120 0%, #030712 100%);
+      border: 2px solid #3b0764;
+      box-shadow: inset 0 0 25px rgba(168, 85, 247, 0.25), 0 10px 30px rgba(0,0,0,0.8);
+      position: relative;
+    }
+    .sandbox-screen {
+      border-color: #065f46;
+      box-shadow: inset 0 0 25px rgba(16, 185, 129, 0.3), 0 10px 30px rgba(0,0,0,0.8);
+    }
+
+    /* Snap Notification Badge Animation */
+    @keyframes snapPulse {
+      0% { transform: scale(0.7); opacity: 0; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .snap-pop {
+      animation: snapPulse 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .tree-node { transition: all 0.3s ease; }
+    .tree-node.active {
+      border-color: #a855f7; background: rgba(168, 85, 247, 0.3);
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.6); transform: scale(1.06);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-purple-500 selection:text-white">
+
+  <!-- ==========================================
+       TOP GLOBAL HEADER
+  =========================================== -->
+  <header class="bg-slate-900/95 backdrop-blur-md border-b border-purple-950/80 sticky top-0 z-40 shadow-xl">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between">
+      
+      <!-- Logo & Title -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="showScreen('home')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center shadow-lg shadow-purple-950 border border-purple-400/40">
+          <i class="ph-bold ph-shapes text-2xl text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-black tracking-tight text-white flex items-center gap-1.5">
+              사각형 진화 팩토리
+              <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30">기하 3관구</span>
+            </h1>
+          </div>
+          <p class="text-[11px] text-slate-400">12종 룬 연금술 & 1점 링크 자석 스냅 엔진</p>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="openCodexModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+          <i class="ph-fill ph-book-bookmark text-base text-indigo-400"></i>
+          <span class="hidden sm:inline">20종 진화 도감</span>
+          <span id="header-codex-count" class="text-[10px] px-1.5 py-0.2 rounded-full bg-indigo-500 text-white font-mono-num font-black">0/20</span>
+        </button>
+
+        <div id="header-user-badge" class="flex items-center gap-2 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700 cursor-pointer hover:border-purple-400/60 transition shadow-inner" onclick="openProfileModal()">
+          <i class="ph-fill ph-sketch-logo text-purple-400 text-lg"></i>
+          <div class="text-left leading-tight">
+            <p class="text-[10px] text-slate-400 font-mono-num" id="header-user-class">2-1 01번</p>
+            <p class="text-xs font-black text-slate-200" id="header-user-name">신임 크래프터</p>
+          </div>
+          <span id="header-user-title-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 ml-1 font-mono-num">Lv.1</span>
+        </div>
+
+        <button onclick="openTitlesModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+          <i class="ph-fill ph-crown text-amber-400 text-base"></i>
+          <span class="hidden md:inline">20단계 칭호</span>
+        </button>
+
+        <button onclick="openLeaderboardModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+          <i class="ph-bold ph-ranking text-base"></i>
+          <span class="hidden sm:inline">실시간 랭킹</span>
+        </button>
+
+        <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="효과음 ON/OFF">
+          <i class="ph-bold ph-speaker-high text-base" id="sound-icon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       MAIN VIEWPORT CONTAINER
+  =========================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4 flex flex-col justify-center">
+
+    <!-- -------------------------------------------------------------
+         1. SCREEN: LOBBY / MISSION SELECTOR
+    ------------------------------------------------------------- -->
+    <section id="screen-home" class="py-4 sm:py-6 space-y-6">
+      
+      <!-- Hero Banner -->
+      <div class="relative bg-gradient-to-r from-slate-900 via-slate-900 to-purple-950 border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -left-10 -top-10 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="max-w-3xl space-y-4 relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 text-xs font-bold">
+            <i class="ph-fill ph-shapes text-purple-400"></i> 중2 수학 기하 구역 제3관구: 사각형 진화 팩토리
+          </div>
+          
+          <h2 class="text-2xl sm:text-4xl font-black text-white tracking-tight leading-snug">
+            사각형의 진화 & 1점 링크 자석 스냅 챌린지 <br class="hidden sm:inline">
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-200 to-emerald-300">픽셀 노가다 해방! 조절점 1개만 당기면 "착!" 하고 스냅 진화!</span>
+          </h2>
+          
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            4개의 점을 일일이 맞추던 지루함은 끝났습니다! 도형의 기본 뼈대가 연동된 <strong>[1점 기하 링크]</strong>를 잡고 흔들면, 직각과 마름모 지점에서 <strong>자석처럼 "착!" 붙는 손맛(Juiciness)</strong>을 경험할 수 있습니다.<br class="hidden sm:inline">
+            <strong>12종 기하 룬 연금술</strong>과 <strong>자석 스냅 콤보 챌린지</strong>를 정복하고 20종 진화 도감을 100% 달성하세요!
+          </p>
+
+          <!-- Current Master ID Card -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-inner">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-2xl text-purple-300 shadow-md">
+                <i class="ph-fill ph-cube"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-white text-sm sm:text-base" id="home-student-name">신임 크래프터</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold font-mono-num" id="home-student-title">Lv.1 사각 파편의 수집가</span>
+                </div>
+                <p class="text-xs text-slate-400" id="home-student-desc">학번과 이름을 등록하면 4개 스테이지 최고 합산 점수가 구글 시트에 자동 기록됩니다.</p>
+              </div>
+            </div>
+
+            <button onclick="openLoginModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold transition flex items-center gap-1.5 shadow">
+              <i class="ph-bold ph-identification-card text-purple-400"></i> 신분증 등록/변경
+            </button>
+          </div>
+
+          <!-- 4-Stage Personal Best Score Dashboard -->
+          <div class="bg-slate-950/90 border border-purple-500/30 rounded-2xl p-4 space-y-2 shadow-lg">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-xs font-bold text-purple-300 flex items-center gap-1.5">
+                <i class="ph-fill ph-chart-bar"></i> 나의 스테이지별 최고 기록 현황 (4개 합산제)
+              </span>
+              <span class="text-xs font-mono-num font-black text-amber-400" id="dash-total-score-pill">총점: 0점</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-mono-num">
+              <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                <p class="text-[10px] text-purple-300 font-sans font-bold">룬 조합 STAGE 1</p>
+                <p class="text-sm font-black text-white mt-0.5" id="dash-score-craft1">0점</p>
+              </div>
+              <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                <p class="text-[10px] text-purple-300 font-sans font-bold">룬 조합 STAGE 2</p>
+                <p class="text-sm font-black text-white mt-0.5" id="dash-score-craft2">0점</p>
+              </div>
+              <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                <p class="text-[10px] text-emerald-300 font-sans font-bold">자석 스냅 STAGE 1</p>
+                <p class="text-sm font-black text-white mt-0.5" id="dash-score-drag1">0점</p>
+              </div>
+              <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                <p class="text-[10px] text-emerald-300 font-sans font-bold">자석 스냅 STAGE 2</p>
+                <p class="text-sm font-black text-white mt-0.5" id="dash-score-drag2">0점</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Game Modes Grid -->
+          <div class="space-y-3 pt-1">
+            <p class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <i class="ph-bold ph-crosshair"></i> 도전할 연구 모드 선택 (Stage 1 70% 이상 달성 시 Stage 2 해금):
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              
+              <!-- Mode 1: 12-Rune Alchemy Bench -->
+              <div class="p-5 rounded-3xl bg-gradient-to-br from-purple-950/70 via-slate-900 to-slate-900 border-2 border-purple-500/40 text-left shadow-2xl flex flex-col justify-between space-y-4">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-purple-500 text-white font-black text-[10px] uppercase">모드 1</span>
+                    <i class="ph-fill ph-atom text-2xl text-purple-400"></i>
+                  </div>
+                  <h3 class="text-base font-black text-white">12종 룬 연금술 조합대</h3>
+                  <p class="text-[11px] text-slate-300 mt-1">12종 마법 룬 인벤토리에서 조건을 제단에 장착하여 20종 레시피를 직접 크래프팅하라!</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                  <button onclick="startCraftingStage(1)" class="p-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow-lg group">
+                    <div class="flex items-center justify-between w-full text-[10px] text-purple-200">
+                      <span>STAGE 1</span>
+                      <span id="badge-craft-s1" class="text-emerald-300 font-black">도전 가능</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-black text-white mt-1">기초 융합 (6미션)</span>
+                    <span class="text-[10px] text-purple-200/80 font-normal">사다리꼴·평행사변형 5대 조건</span>
+                  </button>
+
+                  <button id="btn-craft-stage-2" onclick="startCraftingStage(2)" class="p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 border border-slate-700 font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow relative overflow-hidden group">
+                    <div class="flex items-center justify-between w-full text-[10px]">
+                      <span>STAGE 2</span>
+                      <span id="badge-craft-s2" class="text-amber-400 font-black flex items-center gap-0.5"><i class="ph-bold ph-lock-key"></i> 잠김</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-black text-slate-300 mt-1">심화 융합 (6미션)</span>
+                    <span class="text-[10px] text-slate-500 font-normal">직사각형·마름모·정사각형·중점</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mode 2: 1-Point Link & Magnetic Snap -->
+              <div class="p-5 rounded-3xl bg-gradient-to-br from-emerald-950/70 via-slate-900 to-slate-900 border-2 border-emerald-500/40 text-left shadow-2xl flex flex-col justify-between space-y-4">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] uppercase">모드 2</span>
+                    <i class="ph-fill ph-magnet text-2xl text-emerald-400"></i>
+                  </div>
+                  <h3 class="text-base font-black text-white">1점 링크 자석 스냅 챌린지</h3>
+                  <p class="text-[11px] text-slate-300 mt-1">황금 조절점 1개만 슥 당기면 직각/대각선 일치 지점에 "착!" 자석 스냅 발동!</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800">
+                  <button onclick="startSnapSandboxStage(1)" class="p-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow-lg group">
+                    <div class="flex items-center justify-between w-full text-[10px] text-emerald-200">
+                      <span>STAGE 1</span>
+                      <span id="badge-drag-s1" class="text-emerald-300 font-black">도전 가능</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-black text-white mt-1">기초 스냅 (5미션)</span>
+                    <span class="text-[10px] text-emerald-200/80 font-normal">직각 90°·대각선 일치 스냅</span>
+                  </button>
+
+                  <button id="btn-drag-stage-2" onclick="startSnapSandboxStage(2)" class="p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 border border-slate-700 font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow relative overflow-hidden group">
+                    <div class="flex items-center justify-between w-full text-[10px]">
+                      <span>STAGE 2</span>
+                      <span id="badge-drag-s2" class="text-amber-400 font-black flex items-center gap-0.5"><i class="ph-bold ph-lock-key"></i> 잠김</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-black text-slate-300 mt-1">복합 스냅 (5미션)</span>
+                    <span class="text-[10px] text-slate-500 font-normal">정사각형 듀얼 스냅 완성</span>
+                  </button>
+                </div>
+
+                <button onclick="startFreeSnapSandbox()" class="w-full py-2 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow">
+                  <i class="ph-bold ph-infinity"></i> 무한 자유 1점 링크 모핑 샌드박스
+                </button>
+              </div>
+
+            </div>
+
+            <!-- Concept Manual Guide Bar -->
+            <button onclick="showScreen('guide')" class="w-full p-3.5 rounded-2xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-left transition flex items-center justify-between shadow">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                  <i class="ph-bold ph-book-open"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-white">여러 가지 사각형 진화 계통도 & 5대 조건 도감</h4>
+                  <p class="text-[11px] text-slate-400">평행사변형 5가지 조건 및 대각선 성질 완벽 요약</p>
+                </div>
+              </div>
+              <span class="text-xs text-purple-400 font-bold flex items-center gap-1">열기 &rarr;</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 20-Tier Title Progress Meter -->
+      <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="ph-fill ph-crown text-amber-400 text-lg"></i>
+            <h3 class="font-black text-sm text-white">나의 칭호 진급 현황 (스테이지 최고기록 합산 기준)</h3>
+          </div>
+          <span class="text-xs text-purple-400 font-bold cursor-pointer hover:underline" onclick="openTitlesModal()">전체 20단계 칭호 체계 &rarr;</span>
+        </div>
+        <div class="w-full bg-slate-950 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-800 shadow-inner">
+          <div id="home-exp-bar" class="bg-gradient-to-r from-purple-500 via-pink-500 to-emerald-400 h-full rounded-full transition-all duration-700" style="width: 5%"></div>
+        </div>
+        <div class="flex justify-between items-center text-[11px] text-slate-400 font-mono-num">
+          <span id="home-curr-exp-text">합산 총점: 0점</span>
+          <span id="home-next-title-text" class="text-purple-300">다음 칭호: Lv.2 사다리꼴 설계자 (300점)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------
+         2-A. SCREEN: MODE 1 - 12-RUNE ALCHEMY CRAFTING BENCH
+    ------------------------------------------------------------- -->
+    <section id="screen-crafting" class="hidden py-2 sm:py-4 flex-col gap-4">
+      
+      <!-- Top HUD Console -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div class="flex items-center gap-3">
+          <button onclick="confirmExit()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/50 hover:text-rose-300 text-slate-300 transition text-xs flex items-center gap-1 border border-slate-700">
+            <i class="ph-bold ph-door-open"></i>
+            <span class="hidden sm:inline">중단</span>
+          </button>
+          <div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30 font-mono-num">12종 룬 연금술 조합대</span>
+            <h2 id="craft-progress-text" class="text-xs sm:text-sm font-black text-white font-mono-num">STAGE 1 - MISSION 1 / 6</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-4">
+          <div class="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-timer text-purple-400 text-sm"></i>
+            <span class="text-[10px] text-slate-400">남은 시간:</span>
+            <span id="craft-timer" class="font-mono-num font-black text-xs sm:text-sm text-purple-300">30s</span>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-flame text-orange-400 text-sm"></i>
+            <span id="craft-combo" class="font-mono-num font-black text-xs sm:text-orange-400">0 COMBO</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-trophy text-amber-400 text-sm"></i>
+            <span id="craft-score" class="font-mono-num font-black text-xs sm:text-amber-400">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE CRAFTING WORKSPACE -->
+      <div id="craft-desk" class="craft-bg rounded-3xl border-2 border-slate-800 p-4 sm:p-6 shadow-2xl relative overflow-hidden min-h-[520px]">
+        
+        <!-- Live Evolution Tree Node Header -->
+        <div class="w-full bg-slate-950/80 border border-purple-900/50 rounded-2xl p-3 mb-4 flex items-center justify-between overflow-x-auto text-xs font-bold gap-2">
+          <div id="tree-quad" class="tree-node px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-400">일반 사각형</div>
+          <span class="text-purple-400">&rarr;</span>
+          <div id="tree-trap" class="tree-node px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-400">사다리꼴</div>
+          <span class="text-purple-400">&rarr;</span>
+          <div id="tree-para" class="tree-node px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-400">평행사변형</div>
+          <span class="text-purple-400">&rarr;</span>
+          <div class="flex flex-col gap-1">
+            <div id="tree-rect" class="tree-node px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 text-[10px]">직사각형</div>
+            <div id="tree-rhom" class="tree-node px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-pink-300 text-[10px]">마름모</div>
+          </div>
+          <span class="text-purple-400">&rarr;</span>
+          <div id="tree-square" class="tree-node px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-black">정사각형</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 relative z-10">
+          
+          <!-- LEFT: Morphing Geometry Chamber & Multi-Slot Altar -->
+          <div class="lg:col-span-6 flex flex-col justify-between space-y-4">
+            
+            <div class="bg-slate-900/95 border-2 border-purple-500/40 rounded-2xl p-4 space-y-3 shadow-xl">
+              <div class="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
+                <span class="font-black text-white flex items-center gap-1.5 uppercase">
+                  <i class="ph-fill ph-flask text-purple-400"></i> 멀티 소켓 룬 연금술 제단
+                </span>
+                <span class="text-[11px] text-slate-400">최대 2개 룬 장착 가능</span>
+              </div>
+
+              <!-- Base & Goal Capsules -->
+              <div class="flex items-center justify-between gap-2 text-center py-1">
+                <div class="flex-1 bg-slate-950 p-2.5 rounded-2xl border border-slate-800 shadow-inner">
+                  <span class="text-[10px] text-slate-400 uppercase font-bold">베이스 도형</span>
+                  <p class="text-xs sm:text-sm font-black text-purple-300" id="craft-base-name">평행사변형</p>
+                </div>
+                <div class="text-purple-400 text-xl font-black">+</div>
+                <div class="flex-1 bg-emerald-950/40 p-2.5 rounded-2xl border border-emerald-500/40 shadow-inner">
+                  <span class="text-[10px] text-emerald-400 uppercase font-bold">진화 목표</span>
+                  <p class="text-xs sm:text-sm font-black text-emerald-300" id="craft-target-name">직사각형</p>
+                </div>
+              </div>
+
+              <!-- Dual Altar Sockets (Click to unequip) -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <div id="craft-slot-1" onclick="unequipSlot(0)" class="socket-altar p-3 text-center min-h-[76px] flex flex-col items-center justify-center cursor-pointer transition">
+                  <span class="text-[10px] text-slate-500 font-bold flex items-center gap-1">
+                    <i class="ph-bold ph-plus-circle"></i> 제단 소켓 1 (필수)
+                  </span>
+                  <p class="text-xs font-black text-slate-400 mt-0.5">룬 석판을 선택하세요</p>
+                </div>
+
+                <div id="craft-slot-2" onclick="unequipSlot(1)" class="socket-altar p-3 text-center min-h-[76px] flex flex-col items-center justify-center cursor-pointer transition">
+                  <span class="text-[10px] text-slate-500 font-bold flex items-center gap-1">
+                    <i class="ph-bold ph-plus-circle"></i> 제단 소켓 2 (융합용)
+                  </span>
+                  <p class="text-xs font-black text-slate-400 mt-0.5">비어있음 (선택)</p>
+                </div>
+              </div>
+
+              <!-- EXECUTE EVOLUTION BUTTON -->
+              <button id="btn-execute-fusion" onclick="executeFusion()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:from-purple-500 hover:to-emerald-400 text-white font-black text-sm sm:text-base transition shadow-xl flex items-center justify-center gap-2 active:scale-95">
+                <i class="ph-fill ph-atom text-xl"></i>
+                <span>🔥 연금술 융합 실행 (EXECUTE FUSION)</span>
+              </button>
+            </div>
+
+            <!-- Dynamic Canvas Chamber -->
+            <div class="morph-screen rounded-2xl p-3 flex flex-col items-center justify-center min-h-[190px]">
+              <canvas id="crafting-canvas" width="420" height="230" class="w-full h-auto object-contain"></canvas>
+            </div>
+
+          </div>
+
+          <!-- RIGHT: 12-RUNE INVENTORY BELT -->
+          <div class="lg:col-span-6 flex flex-col space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-300 pb-1 border-b border-slate-800">
+              <span class="font-bold flex items-center gap-1.5 text-purple-300">
+                <i class="ph-fill ph-diamonds-four text-purple-400"></i> 12종 고대 기하 룬 인벤토리:
+              </span>
+              <span class="text-[10px] text-slate-400">클릭하여 제단에 장착</span>
+            </div>
+
+            <div id="rune-inventory-grid" class="grid grid-cols-2 gap-2.5 overflow-y-auto custom-scrollbar max-h-[490px] pr-1">
+              <!-- Injected dynamically with authentic rune stone cards -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- -------------------------------------------------------------
+         2-B. SCREEN: MODE 2 - 1-POINT LINK & MAGNETIC SNAP CHALLENGE
+    ------------------------------------------------------------- -->
+    <section id="screen-sandbox" class="hidden py-2 sm:py-4 flex-col gap-4">
+      
+      <!-- Top HUD Console -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div class="flex items-center gap-3">
+          <button onclick="confirmExit()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/50 hover:text-rose-300 text-slate-300 transition text-xs flex items-center gap-1 border border-slate-700">
+            <i class="ph-bold ph-door-open"></i>
+            <span class="hidden sm:inline">중단</span>
+          </button>
+          <div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 font-mono-num">1점 링크 자석 스냅 챌린지</span>
+            <h2 id="snap-progress-text" class="text-xs sm:text-sm font-black text-white font-mono-num">STAGE 1 - MISSION 1 / 5</h2>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-4">
+          <div id="snap-timer-box" class="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-timer text-emerald-400 text-sm"></i>
+            <span class="text-[10px] text-slate-400">남은 시간:</span>
+            <span id="snap-timer" class="font-mono-num font-black text-xs sm:text-sm text-emerald-300">30s</span>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-flame text-orange-400 text-sm"></i>
+            <span id="snap-combo" class="font-mono-num font-black text-xs sm:text-orange-400">0 COMBO</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <i class="ph-bold ph-trophy text-amber-400 text-sm"></i>
+            <span id="snap-score" class="font-mono-num font-black text-xs sm:text-amber-400">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-POINT MORPH WORKSPACE -->
+      <div id="snap-desk" class="craft-bg rounded-3xl border-2 border-slate-800 p-4 sm:p-6 shadow-2xl relative overflow-hidden min-h-[520px]">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 relative z-10">
+          
+          <!-- LEFT: Interactive 1-Point Draggable Canvas -->
+          <div class="lg:col-span-8 flex flex-col justify-between sandbox-screen rounded-2xl p-4 shadow-xl min-h-[380px]">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 border-b border-emerald-900/60 pb-2">
+              <span class="flex items-center gap-1.5 text-emerald-400 font-bold">
+                <i class="ph-fill ph-cursor-click"></i> ✨ 황금 조절점(A)을 잡고 밀고 당겨 자석 스냅(🧲)을 발생시키세요!
+              </span>
+              <span id="snap-mission-target" class="text-amber-300 font-mono-num font-bold">목표: 직사각형</span>
+            </div>
+
+            <!-- Dynamic 1-Point Link Canvas -->
+            <div class="relative w-full aspect-[4/3] flex items-center justify-center my-2 bg-black/60 rounded-xl overflow-hidden cursor-grab active:cursor-grabbing">
+              <canvas id="snap-canvas" width="580" height="380" class="w-full h-full object-contain"></canvas>
+              
+              <!-- Snap Success Floating Badge -->
+              <div id="snap-feedback-badge" class="hidden absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-emerald-500 text-slate-950 font-black text-xs shadow-2xl border-2 border-white snap-pop z-20 flex items-center gap-1.5">
+                <i class="ph-fill ph-lightning"></i>
+                <span id="snap-feedback-text">⚡ 90° 직각 자석 스냅 달성!</span>
+              </div>
+            </div>
+
+            <!-- Snap Radar Indicator -->
+            <div class="bg-black/80 border border-emerald-900/80 rounded-xl p-2.5 flex items-center justify-between text-xs">
+              <span class="text-slate-300 flex items-center gap-1.5 font-bold">
+                <i class="ph-fill ph-magnet text-emerald-400"></i> 자석 스냅 필드 근접도 (Magnetic Proximity):
+              </span>
+              <div class="flex items-center gap-2">
+                <div class="w-32 sm:w-48 bg-slate-900 rounded-full h-3 border border-slate-700 overflow-hidden p-0.5">
+                  <div id="snap-proximity-bar" class="bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-400 h-full rounded-full transition-all duration-100" style="width: 0%"></div>
+                </div>
+                <span id="snap-proximity-pct" class="font-mono-num font-black text-emerald-400 text-xs">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Real-time Shape Telemetry & Snap Target Conditions -->
+          <div class="lg:col-span-4 flex flex-col justify-between space-y-3">
+            
+            <!-- Mission Objective Brief -->
+            <div class="bg-slate-900/95 border border-emerald-500/40 rounded-2xl p-4 space-y-1.5 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">
+                  1점 기하 링크 지침서
+                </span>
+                <span id="snap-type-badge" class="text-[10px] font-mono-num font-bold text-amber-400">각도 스냅</span>
+              </div>
+              <h3 id="snap-mission-title" class="text-sm sm:text-base font-black text-white leading-snug">
+                미션 안내
+              </h3>
+              <p id="snap-mission-clue" class="text-[11px] text-slate-300 leading-relaxed">
+                단서
+              </p>
+            </div>
+
+            <!-- Real-time Sensor Telemetry HUD -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs font-mono-num">
+              <p class="font-sans font-bold text-cyan-400 text-[11px] border-b border-slate-800 pb-1.5 flex items-center gap-1">
+                <i class="ph-bold ph-gauge text-cyan-300"></i> 실시간 기하 링크 측정치
+              </p>
+
+              <div class="space-y-1 text-slate-300 text-[11px]">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">내각 ∠A (조절 각도):</span>
+                  <span id="hud-snap-angle" class="font-bold text-amber-300">70.0°</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">이웃변 비율 (AB / AD):</span>
+                  <span id="hud-snap-side-ratio" class="font-bold text-white">1.35</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">대각선 길이 (AC / BD):</span>
+                  <span id="hud-snap-diag-ratio" class="font-bold text-purple-300">1.42 (불일치)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">대각선 교각:</span>
+                  <span id="hud-snap-diag-angle" class="font-bold text-emerald-300">75.0°</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Instant Snap Target Checklist -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1.5 text-xs">
+              <p class="font-bold text-slate-300 text-[11px] flex items-center gap-1.5">
+                <i class="ph-fill ph-check-square-offset text-emerald-400"></i> 스냅 달성 조건 체크:
+              </p>
+              <div id="snap-req-1" class="flex items-center gap-1.5 text-slate-400 font-medium text-[11px]">
+                <i class="ph-bold ph-circle text-slate-600"></i>
+                <span id="snap-req-1-text">각도 90° 직각 스냅</span>
+              </div>
+              <div id="snap-req-2" class="flex items-center gap-1.5 text-slate-400 font-medium text-[11px]">
+                <i class="ph-bold ph-circle text-slate-600"></i>
+                <span id="snap-req-2-text">대각선 길이/수직 스냅</span>
+              </div>
+            </div>
+
+            <!-- Manual Lock In Button -->
+            <button id="btn-snap-lock-in" onclick="completeSnapMissionManually()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm transition shadow-lg flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
+              <i class="ph-fill ph-check-circle text-base"></i>
+              <span>도형 진화 확정하기 (SUBMIT)</span>
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- -------------------------------------------------------------
+         3. SCREEN: FINAL REPORT & STAGE SYNC
+    ------------------------------------------------------------- -->
+    <section id="screen-result" class="hidden py-6 max-w-2xl mx-auto w-full space-y-6">
+      <div class="bg-slate-900 border border-purple-500/30 rounded-3xl p-6 sm:p-8 text-center space-y-6 shadow-2xl relative overflow-hidden">
+        
+        <div class="w-20 h-20 mx-auto rounded-3xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-4xl text-purple-400 shadow-xl shadow-purple-500/20" id="result-medal-icon">
+          <i class="ph-fill ph-trophy"></i>
+        </div>
+
+        <div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30" id="result-stage-badge">STAGE 완료</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-white mt-2" id="result-title">사각형 진화 마스터 달성!</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1" id="result-subtitle">모든 조건과 계통도를 완벽히 크래프팅했습니다.</p>
+        </div>
+
+        <!-- Metric Grid -->
+        <div class="grid grid-cols-4 gap-2 sm:gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-800 font-mono-num">
+          <div>
+            <p class="text-[10px] text-slate-400">이번 판 득점</p>
+            <p class="text-base sm:text-lg font-black text-amber-400" id="result-score">0점</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-slate-400">스테이지 최고</p>
+            <p class="text-base sm:text-lg font-black text-emerald-400" id="result-stage-best">0점</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-slate-400">합산 총점</p>
+            <p class="text-base sm:text-lg font-black text-purple-300" id="result-total-score">0점</p>
+          </div>
+          <div>
+            <p class="text-[10px] text-slate-400">부여 칭호</p>
+            <p class="text-xs sm:text-sm font-black text-pink-300 truncate" id="result-tier-name">Lv.1</p>
+          </div>
+        </div>
+
+        <!-- Google Sheet Cloud Sync Status Bar -->
+        <div id="cloud-sync-status" class="bg-slate-800/90 border border-slate-700 p-3 rounded-xl flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2 text-slate-300">
+            <i class="ph-bold ph-cloud-arrow-up text-purple-400 text-base"></i>
+            <span id="cloud-status-text">구글 스프레드시트 랭킹 시스템에 결과 동기화 중...</span>
+          </div>
+          <span id="cloud-status-pill" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">동기화 대기</span>
+        </div>
+
+        <!-- Review / Explanation Section -->
+        <div class="text-left space-y-2">
+          <p class="font-bold text-xs text-slate-300 flex items-center gap-1.5">
+            <i class="ph-bold ph-clipboard-text text-purple-400"></i> 미션별 판정 기록 및 해설
+          </p>
+          <div id="result-review-list" class="space-y-2 max-h-52 overflow-y-auto custom-scrollbar pr-1 text-xs">
+            <!-- Filled dynamically -->
+          </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex gap-3 justify-center pt-2" id="result-action-buttons">
+          <button onclick="restartCurrentGame()" class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 border border-slate-700">
+            <i class="ph-bold ph-arrows-counter-clockwise"></i> 다시 도전
+          </button>
+          <button id="btn-next-stage-unlock" onclick="handleNextStageFromReport()" class="hidden flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 animate-bounce">
+            <i class="ph-bold ph-arrow-circle-right"></i> 다음 STAGE 2로 진입!
+          </button>
+          <button onclick="openLeaderboardModal()" class="flex-1 py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-600/30">
+            <i class="ph-bold ph-ranking"></i> 실시간 랭킹
+          </button>
+          <button onclick="showScreen('home')" class="flex-1 py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30">
+            <i class="ph-bold ph-house"></i> 메인 연구소
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------
+         4. SCREEN: CONCEPT MANUAL
+    ------------------------------------------------------------- -->
+    <section id="screen-guide" class="hidden py-6 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <span class="text-xs font-bold text-purple-400">QUADRILATERAL EVOLUTION MANUAL</span>
+          <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2 mt-0.5">
+            <i class="ph-bold ph-book-open text-purple-400"></i> 여러 가지 사각형 계통도 & 5대 조건 도감
+          </h2>
+        </div>
+        <button onclick="showScreen('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+          메인으로 돌아가기
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs leading-relaxed">
+        
+        <div class="bg-slate-900 border-2 border-emerald-500/40 rounded-3xl p-5 sm:p-6 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="font-black px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">필수 암기</span>
+            <span class="text-slate-400">평행사변형의 조건</span>
+          </div>
+          <h3 class="text-lg font-black text-emerald-300">평행사변형이 되는 5가지 조건</h3>
+          
+          <div class="space-y-2 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+            <p class="text-slate-200"><strong>1. 정의:</strong> 두 쌍의 대변이 각각 평행하다. (AB // DC, AD // BC)</p>
+            <p class="text-slate-200"><strong>2. 대변의 길이:</strong> 두 쌍의 대변의 길이가 각각 같다. (AB = DC, AD = BC)</p>
+            <p class="text-slate-200"><strong>3. 대각의 크기:</strong> 두 쌍의 대각의 크기가 각각 같다. (∠A = ∠C, ∠B = ∠D)</p>
+            <p class="text-slate-200"><strong>4. 대각선 이등분:</strong> 두 대각선이 서로 다른 것을 이등분한다. (OA = OC, OB = OD)</p>
+            <div class="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 mt-1">
+              <p class="font-black text-emerald-300">★ 5. 한 쌍의 대변이 평행하고 그 길이가 같다 (최다 출제!)</p>
+              <p class="text-slate-400 text-[11px] mt-0.5">주의: 평행한 변과 길이가 같은 변이 서로 다르면 평행사변형이 아닐 수 있습니다(등변사다리꼴 함정)!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border-2 border-purple-500/40 rounded-3xl p-5 sm:p-6 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="font-black px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">진화 테크트리</span>
+            <span class="text-slate-400">사각형의 포함 관계</span>
+          </div>
+          <h3 class="text-lg font-black text-purple-300">사각형의 진화 조건 & 대각선 성질</h3>
+          
+          <div class="space-y-2.5 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span class="font-bold text-cyan-300">평행사변형 ➔ 직사각형 진화 조건</span>
+              <p class="text-slate-300 mt-0.5">• 한 내각이 직각(90°)이 된다. 또는 • <strong>두 대각선의 길이가 같다.</strong></p>
+            </div>
+
+            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span class="font-bold text-pink-300">평행사변형 ➔ 마름모 진화 조건</span>
+              <p class="text-slate-300 mt-0.5">• 이웃하는 두 변의 길이가 같다. 또는 • <strong>두 대각선이 서로 수직이다.</strong></p>
+            </div>
+
+            <div class="p-2 rounded-lg bg-purple-950/40 border border-purple-500/40">
+              <span class="font-bold text-amber-300">직사각형 / 마름모 ➔ 정사각형 진화 조건</span>
+              <p class="text-slate-300 mt-0.5">• 직사각형에 <strong>마름모 성질</strong> 추가 (이웃변 같음 or 대각선 수직)</p>
+              <p class="text-slate-300">• 마름모에 <strong>직사각형 성질</strong> 추가 (한각 90° or 대각선 길이 같음)</p>
+            </div>
+
+            <div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-[11px]">
+              <span class="font-bold text-slate-300">💡 중점을 연결하여 만든 사각형:</span>
+              <p class="text-slate-400 mt-0.5">사다리꼴/일반사각형➔평행사변형, 직사각형➔마름모, 마름모➔직사각형, 정사각형➔정사각형, 등변사다리꼴➔마름모</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       MODALS
+  =========================================== -->
+  <!-- MODAL: 1. 20-DISCOVERY RECIPE CODEX -->
+  <div id="modal-codex" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+    <div class="bg-slate-900 border border-indigo-500/40 rounded-3xl p-6 max-w-2xl w-full shadow-2xl max-h-[85vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xl">
+            <i class="ph-fill ph-book-bookmark"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-white text-base sm:text-lg">20종 진화 레시피 도감 (Discovery Codex)</h3>
+            <p class="text-[11px] text-slate-400">조합대에서 성공한 모든 진화 공식이 영구 기록됩니다.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-codex')" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <div class="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button onclick="filterCodex('all')" class="codex-tab px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px]" id="tab-codex-all">전체 20종</button>
+            <button onclick="filterCodex('basic')" class="codex-tab px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-[11px]" id="tab-codex-basic">기초 진화</button>
+            <button onclick="filterCodex('square')" class="codex-tab px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-[11px]" id="tab-codex-square">정사각형 융합</button>
+            <button onclick="filterCodex('midpoint')" class="codex-tab px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-[11px]" id="tab-codex-midpoint">중점 계통학</button>
+          </div>
+          <span class="text-indigo-300 font-mono-num font-black" id="codex-progress">달성률: 0 / 20 (0%)</span>
+        </div>
+        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+          <div id="codex-progress-bar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="codex-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto custom-scrollbar flex-1 pr-1 text-xs"></div>
+
+      <div class="pt-2 border-t border-slate-800 flex justify-end">
+        <button onclick="closeModal('modal-codex')" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 2. STUDENT LOGIN -->
+  <div id="modal-login" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+    <div class="bg-slate-900 border border-purple-500/40 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2 text-purple-400 font-bold">
+          <i class="ph-bold ph-identification-badge text-xl"></i>
+          <span class="text-white text-base">크래프터 신분증 등록</span>
+        </div>
+        <button onclick="closeModal('modal-login')" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+
+      <p class="text-xs text-slate-400">학년, 반, 번호와 이름을 등록하면 4개 스테이지 최고 합산 점수가 구글 스프레드시트 실시간 랭킹에 자동 기록됩니다.</p>
+
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2 font-mono-num">
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">학년</label>
+            <select id="input-grade" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-purple-500 outline-none">
+              <option value="2" selected>2학년</option>
+              <option value="1">1학년</option>
+              <option value="3">3학년</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">반</label>
+            <input type="number" id="input-class" min="1" max="20" value="1" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-purple-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1 font-semibold">번호</label>
+            <input type="number" id="input-no" min="1" max="45" value="1" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-purple-500 outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1 font-semibold">크래프터 이름 (실명 또는 닉네임)</label>
+          <input type="text" id="input-name" placeholder="예: 이사각" required maxlength="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white font-bold focus:border-purple-500 outline-none">
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('modal-login')" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition">취소</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition shadow-lg shadow-purple-600/30">등록 완료</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: 3. 20-TIER TITLES -->
+  <div id="modal-titles" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <i class="ph-fill ph-crown text-amber-400 text-xl"></i>
+          <div>
+            <h3 class="text-base font-black text-white">20단계 사각형 마스터 칭호</h3>
+            <p class="text-[11px] text-slate-400">4개 스테이지 최고 합산 점수에 따라 잠금 해제되는 최고 칭호에 도전하세요!</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-titles')" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+      </div>
+
+      <div id="titles-grid-container" class="space-y-2 overflow-y-auto custom-scrollbar flex-1 pr-1 text-xs"></div>
+
+      <div class="pt-2 border-t border-slate-800 flex justify-end">
+        <button onclick="closeModal('modal-titles')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 4. GOOGLE SHEETS LEADERBOARD -->
+  <div id="modal-leaderboard" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+    <div class="bg-slate-900 border border-amber-500/40 rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+            <i class="ph-bold ph-ranking"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-white">실시간 명예의 전당 (스테이지 합산 랭킹)</h3>
+            <p class="text-[11px] text-slate-400" id="leaderboard-sync-time">동기화 상태: 확인 중...</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="fetchLeaderboard()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition flex items-center gap-1" title="새로고침">
+            <i class="ph-bold ph-arrows-clockwise text-sm"></i>
+          </button>
+          <button onclick="closeModal('modal-leaderboard')" class="text-slate-400 hover:text-white"><i class="ph-bold ph-x text-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scrollbar border border-slate-800 rounded-2xl">
+        <table class="w-full text-left text-xs text-slate-300">
+          <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0 border-b border-slate-800">
+            <tr>
+              <th class="p-3">순위</th>
+              <th class="p-3">크래프터 (학번/이름)</th>
+              <th class="p-3">칭호</th>
+              <th class="p-3 text-right">합산 총점</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-table-body" class="divide-y divide-slate-800/60 font-medium"></tbody>
+        </table>
+      </div>
+
+      <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-mono-num">
+        <span class="text-slate-400 text-[11px]" id="leaderboard-footer-info">내 순위: --위</span>
+        <button onclick="closeModal('modal-leaderboard')" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: 5. NOTICE MODAL -->
+  <div id="modal-notice" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+      <div id="notice-icon" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-3xl"></div>
+      <div>
+        <h3 id="notice-title" class="text-base font-bold text-white">알림</h3>
+        <p id="notice-msg" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+      </div>
+      <div id="notice-actions" class="flex gap-2 justify-center pt-2"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT APPLICATION LOGIC
+  =========================================== -->
+  <script>
+    /* -------------------------------------------------------------
+       1. GOOGLE SHEETS APPS SCRIPT WEB APP API URL
+    ------------------------------------------------------------- */
+    const GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzpQL0y6BNMULbsHpNRhn1CP6-ms7k_L4-xQ5zjmKcnIU6L8yQI621IbAK_hvmUep_N/exec";
+
+    /* -------------------------------------------------------------
+       2. 12 AUTHENTIC GEOMETRY MAGIC RUNES (12종 기하 마법 룬)
+    ------------------------------------------------------------- */
+    const RUNES = [
+      { id: "R01", runeCode: "ᚠ", styleClass: "rune-parallel", icon: "ph-arrows-left-right", name: "한 쌍 대변 평행", category: "바람/평행 룬", desc: "마주보는 한 쌍의 변에 영원한 평행의 기운을 불어넣는다." },
+      { id: "R02", runeCode: "ᚢ", styleClass: "rune-parallel", icon: "ph-equals", name: "다른 한 쌍 대변 평행", category: "바람/평행 룬", desc: "나머지 한 쌍의 변도 마저 평행하게 닫는다." },
+      { id: "R03", runeCode: "ᚦ", styleClass: "rune-angle", icon: "ph-corners-out", name: "한 내각 직각 (90°)", category: "화염/직각 룬", desc: "기울어진 모서리를 완벽한 90도 직각으로 고정한다." },
+      { id: "R04", runeCode: "ᚨ", styleClass: "rune-side", icon: "ph-ruler", name: "이웃 두 변 길이 동일", category: "대지/변 룬", desc: "서로 맞닿은 두 변의 길이를 오차 없이 일치시킨다." },
+      { id: "R05", runeCode: "ᚱ", styleClass: "rune-diag", icon: "ph-arrows-out-line-horizontal", name: "두 대각선 길이 동일", category: "우주/대각선 룬", desc: "도형의 중심을 관통하는 두 대각선 길이를 같게 만든다." },
+      { id: "R06", runeCode: "ᚲ", styleClass: "rune-diag", icon: "ph-intersect", name: "두 대각선 직교 (⊥)", category: "우주/대각선 룬", desc: "두 대각선이 교차하는 지점을 90도 수직으로 교차시킨다." },
+      { id: "R07", runeCode: "ᚷ", styleClass: "rune-angle", icon: "ph-angle", name: "밑변 양 끝 각 동일", category: "화염/각도 룬", desc: "사다리꼴 밑변 양 끝의 각도를 동일하게 공명시킨다." },
+      { id: "R08", runeCode: "ᚹ", styleClass: "rune-astral", icon: "ph-arrows-clockwise", name: "한 쌍 평행 & 길이 동일", category: "신성/제5조건 룬", desc: "한 쌍의 변이 평행함과 동시에 길이까지 완전히 일치시킨다." },
+      { id: "R09", runeCode: "ᚺ", styleClass: "rune-angle", icon: "ph-arrows-in", name: "두 쌍 대각 크기 동일", category: "화염/각도 룬", desc: "마주보는 두 쌍의 내각 크기를 서로 같게 맞춘다." },
+      { id: "R10", runeCode: "ᚾ", styleClass: "rune-diag", icon: "ph-scissors", name: "대각선 서로 이등분", category: "우주/대각선 룬", desc: "두 대각선이 서로를 정확히 절반으로 나눈다." },
+      { id: "R11", runeCode: "ᛁ", styleClass: "rune-side", icon: "ph-square-logo", name: "두 쌍 대변 길이 동일", category: "대지/변 룬", desc: "마주보는 두 쌍의 변 길이를 각각 같게 빚는다." },
+      { id: "R12", runeCode: "ᛃ", styleClass: "rune-astral", icon: "ph-bounding-box", name: "네 변 중점 연결", category: "성좌/중점 룬", desc: "모든 변의 정중앙을 차례로 이어 새로운 도형을 파생시킨다." }
+    ];
+
+    /* -------------------------------------------------------------
+       3. 20 DISCOVERY RECIPES (20종 진화 레시피 도감)
+    ------------------------------------------------------------- */
+    const RECIPES = [
+      { id: "RECIPE-01", category: "basic", categoryName: "기초 진화", title: "사다리꼴의 탄생", fromShape: "quadrilateral", toShape: "trapezoid", requiredCount: 1, validCombos: [["R01"]], desc: "일반 사각형에 [한 쌍 대변 평행 룬]을 융합하여 사다리꼴로 진화합니다." },
+      { id: "RECIPE-02", category: "basic", categoryName: "기초 진화", title: "등변사다리꼴 밑각 조율", fromShape: "trapezoid", toShape: "iso_trapezoid", requiredCount: 1, validCombos: [["R07"]], desc: "사다리꼴에 [밑변 양 끝 각 동일 룬]을 장착하여 등변사다리꼴로 진화합니다." },
+      { id: "RECIPE-03", category: "basic", categoryName: "기초 진화", title: "등변사다리꼴 대각선 공명", fromShape: "trapezoid", toShape: "iso_trapezoid", requiredCount: 1, validCombos: [["R05"]], desc: "사다리꼴에 [두 대각선 길이 동일 룬]을 더해 등변사다리꼴을 완성합니다." },
+      { id: "RECIPE-04", category: "basic", categoryName: "기초 진화", title: "평행선의 완성 (정의)", fromShape: "trapezoid", toShape: "parallelogram", requiredCount: 1, validCombos: [["R02"]], desc: "사다리꼴에 [다른 한 쌍 대변 평행 룬]을 더해 두 쌍의 대변이 평행한 평행사변형이 됩니다." },
+      { id: "RECIPE-05", category: "basic", categoryName: "기초 진화", title: "평행사변형 제2조건 (대변 길이)", fromShape: "quadrilateral", toShape: "parallelogram", requiredCount: 1, validCombos: [["R11"]], desc: "일반 사각형에 [두 쌍 대변 길이 동일 룬]을 융합하여 평행사변형을 만듭니다." },
+      { id: "RECIPE-06", category: "basic", categoryName: "기초 진화", title: "평행사변형 제3조건 (대각 크기)", fromShape: "quadrilateral", toShape: "parallelogram", requiredCount: 1, validCombos: [["R09"]], desc: "일반 사각형에 [두 쌍 대각 크기 동일 룬]을 부여하여 평행사변형으로 진화합니다." },
+      { id: "RECIPE-07", category: "basic", categoryName: "기초 진화", title: "평행사변형 제4조건 (대각선 분할)", fromShape: "quadrilateral", toShape: "parallelogram", requiredCount: 1, validCombos: [["R10"]], desc: "일반 사각형에 [대각선 서로 이등분 룬]을 합성하여 평행사변형을 완성합니다." },
+      { id: "RECIPE-08", category: "basic", categoryName: "기초 진화", title: "평행사변형 제5조건 (평행&길이)", fromShape: "quadrilateral", toShape: "parallelogram", requiredCount: 1, validCombos: [["R08"]], desc: "일반 사각형에 [한 쌍 평행 & 길이 동일 룬]을 부여하여 평행사변형으로 도약합니다." },
+      { id: "RECIPE-09", category: "basic", categoryName: "기초 진화", title: "직각의 탄생 (직사각형 각도)", fromShape: "parallelogram", toShape: "rectangle", requiredCount: 1, validCombos: [["R03"]], desc: "평행사변형에 [한 내각 직각 룬]을 부여하여 모든 내각이 90°인 직사각형이 됩니다." },
+      { id: "RECIPE-10", category: "basic", categoryName: "기초 진화", title: "대각선의 대칭 (직사각형 대각선)", fromShape: "parallelogram", toShape: "rectangle", requiredCount: 1, validCombos: [["R05"]], desc: "평행사변형에 [두 대각선 길이 동일 룬]을 장착하여 직사각형으로 진화합니다." },
+      { id: "RECIPE-11", category: "basic", categoryName: "기초 진화", title: "네 변의 조화 (마름모 변)", fromShape: "parallelogram", toShape: "rhombus", requiredCount: 1, validCombos: [["R04"]], desc: "평행사변형에 [이웃 두 변 길이 동일 룬]을 더해 네 변이 같은 마름모로 진화합니다." },
+      { id: "RECIPE-12", category: "basic", categoryName: "기초 진화", title: "직교 대각선 (마름모 대각선)", fromShape: "parallelogram", toShape: "rhombus", requiredCount: 1, validCombos: [["R06"]], desc: "평행사변형에 [두 대각선 직교 룬]을 장착하여 대각선이 90°로 만나는 마름모가 됩니다." },
+      { id: "RECIPE-13", category: "square", categoryName: "정사각형 융합", title: "직사각형의 마름모 융합 (변)", fromShape: "rectangle", toShape: "square", requiredCount: 1, validCombos: [["R04"]], desc: "직사각형에 [이웃 두 변 길이 동일 룬]을 추가하여 완전무결한 정사각형을 만듭니다." },
+      { id: "RECIPE-14", category: "square", categoryName: "정사각형 융합", title: "직사각형의 마름모 융합 (대각선)", fromShape: "rectangle", toShape: "square", requiredCount: 1, validCombos: [["R06"]], desc: "직사각형에 [두 대각선 직교 룬]을 결합하여 완벽한 정사각형으로 승격합니다." },
+      { id: "RECIPE-15", category: "square", categoryName: "정사각형 융합", title: "마름모의 직각 융합 (각도)", fromShape: "rhombus", toShape: "square", requiredCount: 1, validCombos: [["R03"]], desc: "마름모에 [한 내각 직각 룬]을 부여하여 네 각이 직각인 정사각형을 완성합니다." },
+      { id: "RECIPE-16", category: "square", categoryName: "정사각형 융합", title: "마름모의 대각선 융합 (길이)", fromShape: "rhombus", toShape: "square", requiredCount: 1, validCombos: [["R05"]], desc: "마름모에 [두 대각선 길이 동일 룬]을 합성하여 정사각형으로 최종 진화합니다." },
+      { id: "RECIPE-17", category: "square", categoryName: "정사각형 융합", title: "평행사변형 듀얼 융합 Alpha (직각+직교)", fromShape: "parallelogram", toShape: "square", requiredCount: 2, validCombos: [["R03", "R06"], ["R06", "R03"]], desc: "평행사변형에 [한 내각 직각] + [대각선 직교] 2개 룬을 동시 장착하여 정사각형으로 직행 진화합니다." },
+      { id: "RECIPE-18", category: "square", categoryName: "정사각형 융합", title: "평행사변형 듀얼 융합 Beta (대각선+이웃변)", fromShape: "parallelogram", toShape: "square", requiredCount: 2, validCombos: [["R05", "R04"], ["R04", "R05"]], desc: "평행사변형에 [대각선 길이 동일] + [이웃 두 변 동일] 2개 룬을 장착해 정사각형을 연성합니다." },
+      { id: "RECIPE-19", category: "midpoint", categoryName: "중점 계통학", title: "직사각형 중점 연금술 (➔ 마름모)", fromShape: "rectangle", toShape: "rhombus", requiredCount: 1, validCombos: [["R12"]], desc: "직사각형의 네 변의 중점을 순서대로 연결하면 대각선의 길이가 같으므로 [마름모]가 생성됩니다." },
+      { id: "RECIPE-20", category: "midpoint", categoryName: "중점 계통학", title: "등변사다리꼴 중점 연금술 (➔ 마름모)", fromShape: "iso_trapezoid", toShape: "rhombus", requiredCount: 1, validCombos: [["R12"]], desc: "등변사다리꼴의 네 변의 중점을 연결하면 두 대각선 길이가 같아 네 변이 모두 같은 [마름모]가 탄생합니다." }
+    ];
+
+    /* -------------------------------------------------------------
+       4. 10 STRUCTURED MISSIONS FOR 1-POINT LINK & MAGNETIC SNAP
+    ------------------------------------------------------------- */
+    const SNAP_MISSIONS = [
+      // Stage 1: 기초 1점 링크 스냅 (평행사변형 뼈대)
+      {
+        id: "SNAP-01",
+        stage: 1,
+        linkType: "parallelogram",
+        targetName: "직사각형",
+        title: "황금 핸들(A)을 똑바로 세워 [직사각형]으로 스냅 진화시키세요!",
+        clue: "단서: 평행사변형의 한 내각이 90°(직각)에 접근하면 자석처럼 착 달라붙습니다.",
+        initAngle: 65,
+        initSideRatio: 1.35,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.5, label: "90° 직각 스냅" }
+        ]
+      },
+      {
+        id: "SNAP-02",
+        stage: 1,
+        linkType: "parallelogram",
+        targetName: "마름모",
+        title: "황금 핸들(A)을 당겨 이웃하는 두 변의 길이를 같게 맞추세요!",
+        clue: "단서: 평행사변형에서 AB = AD 비율(1.0)에 도달하면 마름모 자석 스냅이 발동합니다.",
+        initAngle: 68,
+        initSideRatio: 1.45,
+        snapTargets: [
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.05, label: "이웃변 1:1 일치 스냅" }
+        ]
+      },
+      {
+        id: "SNAP-03",
+        stage: 1,
+        linkType: "parallelogram",
+        targetName: "직사각형",
+        title: "대각선 길이가 같아지도록 점 A의 기울기를 조율하세요!",
+        clue: "단서: 두 대각선 AC = BD의 길이가 같아지는 지점에 접근하면 직각 보조선이 켜집니다.",
+        initAngle: 115,
+        initSideRatio: 1.3,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.5, label: "대각선 길이 일치 (90°)" }
+        ]
+      },
+      {
+        id: "SNAP-04",
+        stage: 1,
+        linkType: "parallelogram",
+        targetName: "마름모",
+        title: "두 대각선이 서로 직교(90°)하도록 마름모 뼈대를 당기세요!",
+        clue: "단서: 대각선이 수직으로 만나는 지점에 황금 레이더가 스냅됩니다.",
+        initAngle: 60,
+        initSideRatio: 1.4,
+        snapTargets: [
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.05, label: "대각선 수직 (변 비율 1:1)" }
+        ]
+      },
+      {
+        id: "SNAP-05",
+        stage: 1,
+        linkType: "trapezoid",
+        targetName: "등변사다리꼴",
+        title: "사다리꼴의 윗변 핸들을 당겨 [등변사다리꼴]로 스냅하세요!",
+        clue: "단서: 좌우 빗변의 길이가 같아지고 밑각이 일치하는 지점에서 스냅이 터집니다.",
+        initAngle: 65,
+        initSideRatio: 1.3,
+        snapTargets: [
+          { type: "symmetric", targetVal: 0, tolerance: 4.0, label: "좌우 대칭 밑각 일치" }
+        ]
+      },
+
+      // Stage 2: 복합 듀얼 스냅 (정사각형 완성)
+      {
+        id: "SNAP-06",
+        stage: 2,
+        linkType: "parallelogram",
+        targetName: "정사각형",
+        title: "직각(90°)과 변 길이(1:1)를 동시에 맞춰 [정사각형]을 완성하세요!",
+        clue: "단서: 평행사변형 ➔ 직사각형 성질(90°) + 마름모 성질(1:1)이 교차하는 황금 지점!",
+        initAngle: 62,
+        initSideRatio: 1.4,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.0, label: "90° 직각" },
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.04, label: "변 비율 1:1" }
+        ]
+      },
+      {
+        id: "SNAP-07",
+        stage: 2,
+        linkType: "parallelogram",
+        targetName: "정사각형",
+        title: "마름모 상태(1:1)에서 점 A를 당겨 각도를 90°로 세우세요!",
+        clue: "단서: 네 변이 같은 마름모의 한 내각이 90도가 되면 즉시 정사각형이 됩니다.",
+        initAngle: 60,
+        initSideRatio: 1.0,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.0, label: "마름모의 90° 직각 스냅" }
+        ]
+      },
+      {
+        id: "SNAP-08",
+        stage: 2,
+        linkType: "parallelogram",
+        targetName: "정사각형",
+        title: "직사각형 상태(90°)에서 가로세로 비율을 1:1로 맞추세요!",
+        clue: "단서: 직사각형의 이웃하는 두 변이 같아지면 완벽한 정사각형으로 스냅됩니다.",
+        initAngle: 90,
+        initSideRatio: 1.45,
+        snapTargets: [
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.04, label: "직사각형의 1:1 변 스냅" }
+        ]
+      },
+      {
+        id: "SNAP-09",
+        stage: 2,
+        linkType: "parallelogram",
+        targetName: "궁극의 정사각형",
+        title: "대각선 길이 일치 + 대각선 수직 교차를 동시에 스냅하세요!",
+        clue: "단서: 두 대각선이 같고(직사각형) 수직(마름모)인 궁극의 조화 지점!",
+        initAngle: 120,
+        initSideRatio: 1.35,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.0, label: "대각선 길이 일치" },
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.04, label: "대각선 수직 교차" }
+        ]
+      },
+      {
+        id: "SNAP-10",
+        stage: 2,
+        linkType: "parallelogram",
+        targetName: "초월의 정사각형",
+        title: "최종 마스터 시험: 5초 이내에 정사각형 듀얼 스냅을 달성하세요!",
+        clue: "단서: 각도 90° + 변 비율 1.0 완벽 일치 시 최고 콤보 보너스 획득!",
+        initAngle: 55,
+        initSideRatio: 1.5,
+        snapTargets: [
+          { type: "angle", targetVal: 90, tolerance: 3.0, label: "90° 각도 스냅" },
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.04, label: "1:1 변 스냅" }
+        ]
+      }
+    ];
+
+    /* -------------------------------------------------------------
+       5. 20-TIER TITLES SYSTEM
+    ------------------------------------------------------------- */
+    const TITLES_20 = [
+      { level: 1,  minScore: 0,     name: "Lv.1 사각 파편의 수집가", desc: "네 변으로 둘러싸인 도형의 파편을 모으기 시작한 입문자" },
+      { level: 2,  minScore: 300,   name: "Lv.2 사다리꼴 설계자", desc: "한 쌍의 평행선 조건을 처음 다루기 시작한 설계자" },
+      { level: 3,  minScore: 700,   name: "Lv.3 등변사다리꼴 장인", desc: "밑각이 같아 두 대각선의 길이가 같은 사다리꼴을 빚는 장인" },
+      { level: 4,  minScore: 1200,  name: "Lv.4 평행선 듀얼 마스터", desc: "두 쌍의 대변이 각각 평행함을 증명하는 평행선 마스터" },
+      { level: 5,  minScore: 1800,  name: "Lv.5 대변 길이 판독관", desc: "마주보는 두 쌍의 대변 길이가 같음을 간파하는 판독관" },
+      { level: 6,  minScore: 2500,  name: "Lv.6 대각 대칭 감정사", desc: "마주보는 두 쌍의 대각 크기가 같음을 증명하는 감정사" },
+      { level: 7,  minScore: 3300,  name: "Lv.7 대각선 이등분술사", desc: "두 대각선이 서로 다른 것을 이등분하는 마법을 부리는 술사" },
+      { level: 8,  minScore: 4200,  name: "Lv.8 제5조건의 수사관", desc: "한 쌍이 평행하고 그 길이가 같은 핵심 조건을 꿰뚫는 수사관" },
+      { level: 9,  minScore: 5000,  name: "Lv.9 평행사변형 감정원장", desc: "평행사변형 5대 조건을 완벽히 감별하는 원장" },
+      { level: 10, minScore: 5800,  name: "Lv.10 90도 직각 조율사", desc: "평행사변형의 한 내각을 90도로 만들어 직사각형을 탄생시키는 자" },
+      { level: 11, minScore: 6600,  name: "Lv.11 동등 대각선의 기사", desc: "두 대각선의 길이가 같음을 직사각형의 증표로 삼는 기사" },
+      { level: 12, minScore: 7400,  name: "Lv.12 이웃변의 연금술사", desc: "이웃하는 두 변의 길이를 같게 만들어 마름모로 진화시키는 자" },
+      { level: 13, minScore: 8200,  name: "Lv.13 수직대각선의 지배자", desc: "두 대각선이 직교(90°)하는 마름모의 성질을 지배하는 자" },
+      { level: 14, minScore: 9000,  name: "Lv.14 사각 진화 크래프터", desc: "원하는 조건 카드를 조합하여 어떤 사각형이든 만드는 크래프터" },
+      { level: 15, minScore: 9800,  name: "Lv.15 중점 연결 계통학자", desc: "사각형의 각 변의 중점을 연결해 새로운 사각형을 유도하는 학자" },
+      { level: 16, minScore: 10600, name: "Lv.16 직각·마름모 융합술사", desc: "직사각형과 마름모의 두 조건을 동시에 융합하는 마법사" },
+      { level: 17, minScore: 11400, name: "Lv.17 완전무결 정사각형관", desc: "네 변이 같고 네 각이 모두 직각인 완벽한 정사각형의 수호관" },
+      { level: 18, minScore: 12200, name: "Lv.18 사각 계통도 사령관", desc: "모든 사각형의 포함 관계와 대각선 성질을 총괄 지휘하는 사령관" },
+      { level: 19, minScore: 13000, name: "Lv.19 기하 진화의 초월자", desc: "모든 평면 사각형의 성질과 진화의 법칙을 초월한 자" },
+      { level: 20, minScore: 14000, name: "Lv.20 사각형의 신 (Grand Square Master)", desc: "기하학의 모든 사각 진화와 조건 크래프팅을 완성한 궁극의 신" }
+    ];
+
+    let unlockedRecipes = [];
+    try {
+      unlockedRecipes = JSON.parse(localStorage.getItem('geo_codex_20')) || [];
+    } catch(e) { unlockedRecipes = []; }
+
+    let currentUser = {
+      grade: "2", classNum: "1", studentNo: "1", name: "신임 크래프터", totalScore: 0, title: TITLES_20[0].name
+    };
+
+    let stageBestScores = { craft_s1: 0, craft_s2: 0, drag_s1: 0, drag_s2: 0 };
+    let stageProgress = { craftStage1Cleared: false, dragStage1Cleared: false };
+
+    let currentMode = 'crafting'; // 'crafting' or 'sandbox'
+    let currentStage = 1;
+    let equippedRunes = [];
+    let isFreeSandbox = false;
+
+    // 1-Point Link Morph State Variables
+    let morphHandle = { angle: 70, sideRatio: 1.35 }; // State of 1-Point link
+    let isDraggingHandle = false;
+    let isCurrentlySnapped = false;
+    let snapSparkTimer = 0;
+
+    let gameState = {
+      active: false, deck: [], currentIndex: 0, score: 0, combo: 0, maxCombo: 0, correctCount: 0, timeLeft: 30, timerInterval: null, history: []
+    };
+
+    let soundEnabled = true;
+    let synth = null;
+    let drum = null;
+
+    /* -------------------------------------------------------------
+       6. AUDIO SYNTH INITIALIZATION (Tone.js)
+    ------------------------------------------------------------- */
+    function initAudio() {
+      if (!synth && typeof Tone !== 'undefined') {
+        try {
+          synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          synth.volume.value = -6;
+          drum = new Tone.MembraneSynth().toDestination();
+          drum.volume.value = -4;
+        } catch(e) {}
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (Tone.context.state !== 'running') Tone.start();
+        initAudio();
+        if (type === 'equip') {
+          synth.triggerAttackRelease(["E5", "B5"], "32n");
+        } else if (type === 'snap') {
+          drum.triggerAttackRelease("C3", "32n");
+          setTimeout(() => synth.triggerAttackRelease(["E6", "B6"], "32n"), 30);
+        } else if (type === 'evolve-success') {
+          drum.triggerAttackRelease("C2", "16n");
+          setTimeout(() => synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n"), 60);
+        } else if (type === 'evolve-fail') {
+          drum.triggerAttackRelease("F1", "8n");
+          setTimeout(() => synth.triggerAttackRelease(["F3", "B3"], "16n"), 40);
+        } else if (type === 'level-up') {
+          synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n");
+        }
+      } catch(e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      if (soundEnabled) {
+        icon.className = 'ph-bold ph-speaker-high text-base';
+        showToast("효과음이 켜졌습니다 🔊");
+      } else {
+        icon.className = 'ph-bold ph-speaker-slash text-base';
+        showToast("효과음이 꺼졌습니다 🔇");
+      }
+    }
+
+    function getTitleInfo(score) {
+      let currentTier = TITLES_20[0];
+      let nextTier = TITLES_20[1];
+      for (let i = 0; i < TITLES_20.length; i++) {
+        if (score >= TITLES_20[i].minScore) {
+          currentTier = TITLES_20[i];
+          nextTier = TITLES_20[i + 1] || null;
+        } else break;
+      }
+      return { currentTier, nextTier };
+    }
+
+    function updateUserProfileUI() {
+      currentUser.totalScore = stageBestScores.craft_s1 + stageBestScores.craft_s2 + stageBestScores.drag_s1 + stageBestScores.drag_s2;
+      const { currentTier, nextTier } = getTitleInfo(currentUser.totalScore);
+      currentUser.title = currentTier.name;
+
+      document.getElementById('header-user-badge').classList.remove('hidden');
+      document.getElementById('header-user-class').textContent = `${currentUser.grade}-${currentUser.classNum} ${currentUser.studentNo}번`;
+      document.getElementById('header-user-name').textContent = `${currentUser.name} 크래프터`;
+      document.getElementById('header-user-title-badge').textContent = `Lv.${currentTier.level}`;
+
+      document.getElementById('home-student-name').textContent = `${currentUser.name} (${currentUser.grade}-${currentUser.classNum} ${currentUser.studentNo}번)`;
+      document.getElementById('home-student-title').textContent = currentTier.name;
+      document.getElementById('home-curr-exp-text').textContent = `합산 총점: ${currentUser.totalScore.toLocaleString()}점`;
+
+      document.getElementById('dash-total-score-pill').textContent = `총점: ${currentUser.totalScore.toLocaleString()}점`;
+      document.getElementById('dash-score-craft1').textContent = `${stageBestScores.craft_s1.toLocaleString()}점`;
+      document.getElementById('dash-score-craft2').textContent = `${stageBestScores.craft_s2.toLocaleString()}점`;
+      document.getElementById('dash-score-drag1').textContent = `${stageBestScores.drag_s1.toLocaleString()}점`;
+      document.getElementById('dash-score-drag2').textContent = `${stageBestScores.drag_s2.toLocaleString()}점`;
+
+      if (nextTier) {
+        const span = nextTier.minScore - currentTier.minScore;
+        const prog = Math.min(Math.max((currentUser.totalScore - currentTier.minScore) / span, 0.05), 1);
+        document.getElementById('home-exp-bar').style.width = `${Math.round(prog * 100)}%`;
+        document.getElementById('home-next-title-text').textContent = `다음 칭호: ${nextTier.name} (${nextTier.minScore.toLocaleString()}점)`;
+      } else {
+        document.getElementById('home-exp-bar').style.width = `100%`;
+        document.getElementById('home-next-title-text').textContent = `최고 등급 달성 완료! (Grand Square Master)`;
+      }
+
+      document.getElementById('header-codex-count').textContent = `${unlockedRecipes.length}/20`;
+
+      updateStageButtonsUI();
+
+      try {
+        sessionStorage.setItem('geo_quad_user', JSON.stringify(currentUser));
+        sessionStorage.setItem('geo_quad_stage_bests', JSON.stringify(stageBestScores));
+        sessionStorage.setItem('geo_quad_stages', JSON.stringify(stageProgress));
+      } catch(e) {}
+    }
+
+    function updateStageButtonsUI() {
+      const craftS2Btn = document.getElementById('btn-craft-stage-2');
+      const craftS2Badge = document.getElementById('badge-craft-s2');
+      if (craftS2Btn && craftS2Badge) {
+        if (stageProgress.craftStage1Cleared) {
+          craftS2Btn.className = 'p-3 rounded-2xl bg-purple-700/80 hover:bg-purple-600 border border-purple-400/50 text-white font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow-lg group';
+          craftS2Badge.className = 'text-emerald-300 font-black flex items-center gap-0.5';
+          craftS2Badge.innerHTML = `<i class="ph-bold ph-lock-key-open"></i> 해금됨`;
+        } else {
+          craftS2Btn.className = 'p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 border border-slate-700 font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow relative overflow-hidden group';
+          craftS2Badge.className = 'text-amber-400 font-black flex items-center gap-0.5';
+          craftS2Badge.innerHTML = `<i class="ph-bold ph-lock-key"></i> 잠김`;
+        }
+      }
+
+      const dragS2Btn = document.getElementById('btn-drag-stage-2');
+      const dragS2Badge = document.getElementById('badge-drag-s2');
+      if (dragS2Btn && dragS2Badge) {
+        if (stageProgress.dragStage1Cleared) {
+          dragS2Btn.className = 'p-3 rounded-2xl bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-400/50 text-white font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow-lg group';
+          dragS2Badge.className = 'text-emerald-300 font-black flex items-center gap-0.5';
+          dragS2Badge.innerHTML = `<i class="ph-bold ph-lock-key-open"></i> 해금됨`;
+        } else {
+          dragS2Btn.className = 'p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 border border-slate-700 font-bold text-xs transition active:scale-95 text-left flex flex-col justify-between shadow relative overflow-hidden group';
+          dragS2Badge.className = 'text-amber-400 font-black flex items-center gap-0.5';
+          dragS2Badge.innerHTML = `<i class="ph-bold ph-lock-key"></i> 잠김`;
+        }
+      }
+    }
+
+    function showScreen(screenName) {
+      clearInterval(gameState.timerInterval);
+      ['home', 'crafting', 'sandbox', 'result', 'guide'].forEach(id => {
+        const el = document.getElementById('screen-' + id);
+        if (el) el.classList.add('hidden');
+      });
+
+      const target = document.getElementById('screen-' + screenName);
+      if (target) {
+        target.classList.remove('hidden');
+        if (screenName === 'crafting' || screenName === 'sandbox') target.classList.add('flex');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* -------------------------------------------------------------
+       7. MODE 1: 12-RUNE ALCHEMY CRAFTING BENCH
+    ------------------------------------------------------------- */
+    function startCraftingStage(stageNum) {
+      if (stageNum === 2 && !stageProgress.craftStage1Cleared) {
+        showToast("🔒 STAGE 1을 70% 이상으로 통과해야 입장할 수 있습니다!");
+        return;
+      }
+
+      currentMode = 'crafting';
+      currentStage = stageNum;
+      equippedRunes = [];
+      gameState.active = true;
+      gameState.currentIndex = 0;
+      gameState.score = 0;
+      gameState.combo = 0;
+      gameState.maxCombo = 0;
+      gameState.correctCount = 0;
+      gameState.history = [];
+
+      let stagePool = [];
+      if (stageNum === 1) {
+        stagePool = RECIPES.slice(0, 12).sort(() => Math.random() - 0.5).slice(0, 6);
+      } else {
+        stagePool = RECIPES.slice(12, 20).concat(RECIPES.slice(0, 12)).sort(() => Math.random() - 0.5).slice(0, 6);
+      }
+      gameState.deck = stagePool;
+
+      showScreen('crafting');
+      renderRuneInventory();
+      renderCurrentCraftingQuest();
+    }
+
+    function renderRuneInventory() {
+      const grid = document.getElementById('rune-inventory-grid');
+      grid.innerHTML = '';
+
+      RUNES.forEach(rune => {
+        const isEquipped = equippedRunes.includes(rune.id);
+        const card = document.createElement('div');
+        card.className = `rune-stone ${rune.styleClass} p-3 cursor-pointer flex flex-col justify-between text-xs font-bold shadow-xl ${isEquipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-rune font-black px-1.5 py-0.2 rounded bg-black/50 border border-white/20 text-purple-300">${rune.runeCode} ${rune.id}</span>
+            <span class="text-[9px] text-slate-400 font-normal">${rune.category}</span>
+          </div>
+          <div class="flex items-center gap-2 text-white font-black text-xs my-1">
+            <i class="ph-bold ${rune.icon} text-lg glyph-glow"></i>
+            <span class="leading-tight">${rune.name}</span>
+          </div>
+          <p class="text-[10px] text-slate-400 font-normal leading-tight mt-1">${rune.desc}</p>
+        `;
+        card.onclick = () => equipRune(rune.id);
+        grid.appendChild(card);
+      });
+    }
+
+    function equipRune(runeId) {
+      if (!gameState.active || currentMode !== 'crafting') return;
+      if (equippedRunes.includes(runeId)) {
+        const idx = equippedRunes.indexOf(runeId);
+        unequipSlot(idx);
+        return;
+      }
+
+      const q = gameState.deck[gameState.currentIndex];
+      const maxSlots = q.requiredCount || 2;
+
+      if (equippedRunes.length >= maxSlots) {
+        showToast(`⚠️ 이 진화 공식은 최대 ${maxSlots}개의 룬만 장착할 수 있습니다.`);
+        return;
+      }
+
+      playSound('equip');
+      equippedRunes.push(runeId);
+      updateSocketsUI();
+      renderRuneInventory();
+    }
+
+    function unequipSlot(index) {
+      if (equippedRunes[index]) {
+        playSound('equip');
+        equippedRunes.splice(index, 1);
+        updateSocketsUI();
+        renderRuneInventory();
+      }
+    }
+
+    function updateSocketsUI() {
+      for (let i = 1; i <= 2; i++) {
+        const slot = document.getElementById(`craft-slot-${i}`);
+        const runeId = equippedRunes[i - 1];
+
+        if (runeId) {
+          const r = RUNES.find(x => x.id === runeId);
+          slot.className = 'socket-altar filled p-3 text-center min-h-[76px] flex flex-col items-center justify-center cursor-pointer transition';
+          slot.innerHTML = `
+            <span class="text-[9px] text-purple-300 font-bold uppercase flex items-center gap-1">
+              <i class="ph-fill ph-check-circle text-emerald-400"></i> 제단 소켓 ${i} (클릭 시 해제)
+            </span>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="font-rune font-black text-amber-300">${r.runeCode}</span>
+              <p class="text-xs font-black text-white truncate max-w-[140px]">${r.name}</p>
+            </div>
+          `;
+        } else {
+          slot.className = 'socket-altar p-3 text-center min-h-[76px] flex flex-col items-center justify-center cursor-pointer transition';
+          slot.innerHTML = `
+            <span class="text-[10px] text-slate-500 font-bold flex items-center gap-1">
+              <i class="ph-bold ph-plus-circle"></i> 제단 소켓 ${i} ${i === 2 ? '(융합용)' : '(필수)'}
+            </span>
+            <p class="text-xs font-black text-slate-400 mt-0.5">${i === 2 ? '비어있음 (선택)' : '룬 석판 선택'}</p>
+          `;
+        }
+      }
+    }
+
+    function renderCurrentCraftingQuest() {
+      if (gameState.currentIndex >= gameState.deck.length) {
+        finishGameSession();
+        return;
+      }
+
+      const q = gameState.deck[gameState.currentIndex];
+      equippedRunes = [];
+      updateSocketsUI();
+      renderRuneInventory();
+
+      document.getElementById('craft-progress-text').textContent = `STAGE ${currentStage} - MISSION ${gameState.currentIndex + 1} / ${gameState.deck.length}`;
+      document.getElementById('craft-score').textContent = `${gameState.score}점`;
+      document.getElementById('craft-combo').textContent = `${gameState.combo} COMBO`;
+
+      document.getElementById('craft-base-name').textContent = getShapeKoreanName(q.fromShape);
+      document.getElementById('craft-target-name').textContent = getShapeKoreanName(q.toShape);
+
+      updateEvolutionTreeNodeHighlight(q.fromShape, q.toShape);
+      drawCraftingMorphCanvas(q.fromShape, false);
+
+      startCraftingTimer();
+    }
+
+    function executeFusion() {
+      if (equippedRunes.length === 0) {
+        showToast("⚠️ 먼저 인벤토리에서 조건 룬을 선택해 제단에 장착하세요!");
+        return;
+      }
+
+      clearInterval(gameState.timerInterval);
+      const q = gameState.deck[gameState.currentIndex];
+
+      const sortedEquipped = [...equippedRunes].sort().join(',');
+      const isCorrect = q.validCombos.some(combo => [...combo].sort().join(',') === sortedEquipped);
+
+      if (isCorrect) {
+        playSound('evolve-success');
+        drawCraftingMorphCanvas(q.toShape, true);
+
+        if (!unlockedRecipes.includes(q.id)) {
+          unlockedRecipes.push(q.id);
+          try { localStorage.setItem('geo_codex_20', JSON.stringify(unlockedRecipes)); } catch(e) {}
+          updateUserProfileUI();
+        }
+
+        gameState.combo++;
+        if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+        gameState.correctCount++;
+
+        const timeBonus = gameState.timeLeft * 6;
+        const comboBonus = gameState.combo * 20;
+        const earned = 100 + timeBonus + comboBonus;
+        gameState.score += earned;
+
+        const runeNames = equippedRunes.map(id => RUNES.find(r => r.id === id)?.name).join(' + ');
+
+        gameState.history.push({
+          title: `${getShapeKoreanName(q.fromShape)} ➔ ${getShapeKoreanName(q.toShape)}`,
+          correct: true,
+          userChoice: runeNames,
+          answer: q.validCombos.map(c => c.map(id => RUNES.find(r => r.id === id)?.name).join(' + ')).join(' 또는 '),
+          exp: q.desc
+        });
+
+        showCraftingVerdictOverlay(true, `✨ [${getShapeKoreanName(q.toShape)}] 진화 합성 성공! (+${earned}점)`, `장착 룬: ${runeNames}`, q.desc);
+      } else {
+        playSound('evolve-fail');
+        gameState.combo = 0;
+        const runeNames = equippedRunes.map(id => RUNES.find(r => r.id === id)?.name).join(' + ');
+
+        gameState.history.push({
+          title: `${getShapeKoreanName(q.fromShape)} ➔ ${getShapeKoreanName(q.toShape)}`,
+          correct: false,
+          userChoice: runeNames,
+          answer: q.validCombos.map(c => c.map(id => RUNES.find(r => r.id === id)?.name).join(' + ')).join(' 또는 '),
+          exp: q.desc
+        });
+
+        showCraftingVerdictOverlay(false, `💥 진화 합성 실패! (조건 불일치)`, `장착된 룬 조합: ${runeNames}`, q.desc);
+      }
+    }
+
+    function startCraftingTimer() {
+      clearInterval(gameState.timerInterval);
+      gameState.timeLeft = 30;
+      
+      const timerEl = document.getElementById('craft-timer');
+      timerEl.textContent = `${gameState.timeLeft}s`;
+      timerEl.classList.remove('text-rose-400', 'animate-pulse');
+
+      gameState.timerInterval = setInterval(() => {
+        gameState.timeLeft--;
+        timerEl.textContent = `${gameState.timeLeft}s`;
+
+        if (gameState.timeLeft <= 5) timerEl.classList.add('text-rose-400', 'animate-pulse');
+
+        if (gameState.timeLeft <= 0) {
+          clearInterval(gameState.timerInterval);
+          handleCraftingTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleCraftingTimeout() {
+      playSound('evolve-fail');
+      const q = gameState.deck[gameState.currentIndex];
+      gameState.combo = 0;
+      gameState.history.push({
+        title: `${getShapeKoreanName(q.fromShape)} ➔ ${getShapeKoreanName(q.toShape)}`,
+        correct: false,
+        userChoice: "시간 초과",
+        answer: q.validCombos.map(c => c.map(id => RUNES.find(r => r.id === id)?.name).join(' + ')).join(' 또는 '),
+        exp: q.desc
+      });
+      showCraftingVerdictOverlay(false, "⏰ 시간 초과! (융합 한계 도달)", `정답 공식: ${q.title}`, q.desc);
+    }
+
+    function showCraftingVerdictOverlay(isPass, headline, subText, expText) {
+      const desk = document.getElementById('craft-desk');
+      const overlay = document.createElement('div');
+      overlay.className = `absolute inset-0 ${isPass ? 'bg-purple-950/90' : 'bg-rose-950/90'} backdrop-blur-md rounded-3xl flex flex-col items-center justify-center p-6 text-center z-30 space-y-4 animate-fadeIn`;
+
+      overlay.innerHTML = `
+        <div class="px-6 py-2 rounded-2xl border-4 ${isPass ? 'border-purple-400 bg-purple-900/80 text-purple-200' : 'border-rose-400 bg-rose-900/80 text-rose-200'} text-xl sm:text-2xl font-black uppercase tracking-wider shadow-2xl">
+          ${isPass ? 'FUSION SUCCESSFUL (진화 레시피 등록)' : 'FUSION FAILED (합성 실패)'}
+        </div>
+
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-white">${headline}</h3>
+          <p class="text-xs text-slate-300 mt-1">${subText}</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 max-w-lg text-left text-xs text-slate-300 space-y-1.5 leading-relaxed shadow-xl">
+          <p class="font-bold text-amber-400 flex items-center gap-1.5">
+            <i class="ph-bold ph-lightbulb"></i> 사각형 진화 법칙 해설:
+          </p>
+          <p class="text-slate-200">${expText}</p>
+        </div>
+
+        <button id="btn-next-craft" class="px-8 py-3.5 rounded-2xl ${isPass ? 'bg-purple-600 hover:bg-purple-500' : 'bg-rose-600 hover:bg-rose-500'} text-white font-black text-sm transition shadow-xl flex items-center gap-2 hover:scale-105 active:scale-95">
+          <span>다음 진화 미션 도전</span>
+          <i class="ph-bold ph-arrow-right text-lg"></i>
+        </button>
+      `;
+
+      desk.appendChild(overlay);
+
+      document.getElementById('btn-next-craft').onclick = () => {
+        overlay.remove();
+        gameState.currentIndex++;
+        renderCurrentCraftingQuest();
+      };
+    }
+
+    function updateEvolutionTreeNodeHighlight(fromShape, toShape) {
+      const nodes = ['quad', 'trap', 'para', 'rect', 'rhom', 'square'];
+      nodes.forEach(n => {
+        const el = document.getElementById('tree-' + n);
+        if (el) el.className = 'tree-node px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-xs';
+      });
+
+      const map = {
+        quadrilateral: 'quad', trapezoid: 'trap', iso_trapezoid: 'trap',
+        parallelogram: 'para', rectangle: 'rect', rhombus: 'rhom', square: 'square'
+      };
+
+      const fromNode = document.getElementById('tree-' + (map[fromShape] || 'quad'));
+      const toNode = document.getElementById('tree-' + (map[toShape] || 'square'));
+
+      if (fromNode) fromNode.className = 'tree-node px-2.5 py-1 rounded-xl bg-purple-950 border border-purple-500 text-purple-300 active text-xs font-bold';
+      if (toNode) toNode.className = 'tree-node px-2.5 py-1 rounded-xl bg-emerald-950 border border-emerald-400 text-emerald-300 text-xs font-black animate-pulse';
+    }
+
+    /* -------------------------------------------------------------
+       8. MODE 2: 1-POINT LINK & MAGNETIC SNAP ENGINE (대안 1 + 2)
+    ------------------------------------------------------------- */
+    function startSnapSandboxStage(stageNum) {
+      if (stageNum === 2 && !stageProgress.dragStage1Cleared) {
+        showToast("🔒 STAGE 1을 70% 이상으로 통과해야 입장할 수 있습니다!");
+        return;
+      }
+
+      isFreeSandbox = false;
+      currentMode = 'sandbox';
+      currentStage = stageNum;
+      gameState.active = true;
+      gameState.currentIndex = 0;
+      gameState.score = 0;
+      gameState.combo = 0;
+      gameState.maxCombo = 0;
+      gameState.correctCount = 0;
+      gameState.history = [];
+
+      document.getElementById('btn-snap-lock-in').classList.remove('hidden');
+      document.getElementById('snap-timer-box').classList.remove('hidden');
+
+      let stagePool = [];
+      if (stageNum === 1) {
+        stagePool = SNAP_MISSIONS.slice(0, 5).sort(() => Math.random() - 0.5);
+      } else {
+        stagePool = SNAP_MISSIONS.slice(5, 10).sort(() => Math.random() - 0.5);
+      }
+      gameState.deck = stagePool;
+
+      showScreen('sandbox');
+      renderCurrentSnapMission();
+      initSnapCanvasEvents();
+    }
+
+    function startFreeSnapSandbox() {
+      isFreeSandbox = true;
+      currentMode = 'sandbox';
+      clearInterval(gameState.timerInterval);
+
+      document.getElementById('snap-progress-text').textContent = "무한 자유 링크 샌드박스";
+      document.getElementById('snap-mission-target').textContent = "자유 1점 링크 모핑";
+      document.getElementById('snap-mission-title').textContent = "무한 자유 링크 & 자석 스냅 샌드박스";
+      document.getElementById('snap-mission-clue').textContent = "황금 핸들(A)을 드래그하세요! 직각(90°)이나 변 비율(1.0) 지점에 다가서면 자석처럼 스냅됩니다.";
+      document.getElementById('snap-type-badge').textContent = "자유 모드";
+
+      document.getElementById('btn-snap-lock-in').classList.add('hidden');
+      document.getElementById('snap-timer-box').classList.add('hidden');
+
+      morphHandle = { angle: 70, sideRatio: 1.35 };
+      showScreen('sandbox');
+      calculateAndDrawSnapCanvas();
+      initSnapCanvasEvents();
+    }
+
+    function renderCurrentSnapMission() {
+      if (gameState.currentIndex >= gameState.deck.length) {
+        finishGameSession();
+        return;
+      }
+
+      const q = gameState.deck[gameState.currentIndex];
+      morphHandle.angle = q.initAngle;
+      morphHandle.sideRatio = q.initSideRatio;
+      isCurrentlySnapped = false;
+      snapSparkTimer = 0;
+
+      document.getElementById('snap-progress-text').textContent = `STAGE ${currentStage} - MISSION ${gameState.currentIndex + 1} / ${gameState.deck.length}`;
+      document.getElementById('snap-score').textContent = `${gameState.score}점`;
+      document.getElementById('snap-combo').textContent = `${gameState.combo} COMBO`;
+
+      document.getElementById('snap-mission-target').textContent = `목표: ${q.targetName}`;
+      document.getElementById('snap-mission-title').textContent = q.title;
+      document.getElementById('snap-mission-clue').textContent = q.clue;
+      document.getElementById('snap-type-badge').textContent = (q.snapTargets.length > 1) ? "듀얼 스냅 (정밀)" : "싱글 스냅";
+
+      // Reset Target Checklists
+      document.getElementById('snap-req-1-text').textContent = q.snapTargets[0]?.label || "조건 1 스냅";
+      if (q.snapTargets[1]) {
+        document.getElementById('snap-req-2').classList.remove('hidden');
+        document.getElementById('snap-req-2-text').textContent = q.snapTargets[1].label;
+      } else {
+        document.getElementById('snap-req-2').classList.add('hidden');
+      }
+
+      document.getElementById('snap-feedback-badge').classList.add('hidden');
+      document.getElementById('btn-snap-lock-in').disabled = true;
+
+      calculateAndDrawSnapCanvas();
+      startSnapTimer();
+    }
+
+    function startSnapTimer() {
+      clearInterval(gameState.timerInterval);
+      gameState.timeLeft = 30;
+      
+      const timerEl = document.getElementById('snap-timer');
+      timerEl.textContent = `${gameState.timeLeft}s`;
+      timerEl.classList.remove('text-rose-400', 'animate-pulse');
+
+      gameState.timerInterval = setInterval(() => {
+        gameState.timeLeft--;
+        timerEl.textContent = `${gameState.timeLeft}s`;
+
+        if (gameState.timeLeft <= 5) timerEl.classList.add('text-rose-400', 'animate-pulse');
+
+        if (gameState.timeLeft <= 0) {
+          clearInterval(gameState.timerInterval);
+          handleSnapTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleSnapTimeout() {
+      playSound('evolve-fail');
+      const q = gameState.deck[gameState.currentIndex];
+      gameState.combo = 0;
+      gameState.history.push({
+        title: q.title,
+        correct: false,
+        userChoice: "시간 초과",
+        answer: q.targetName,
+        exp: q.clue
+      });
+      showSnapVerdictOverlay(false, "⏰ 시간 초과! (스냅 시간 경과)", `목표 도형: ${q.targetName}`, q.clue);
+    }
+
+    function completeSnapMissionManually() {
+      if (!isCurrentlySnapped && !isFreeSandbox) {
+        showToast("⚠️ 아직 목표 스냅 조건에 도달하지 않았습니다. 황금 핸들을 자석 지점으로 당기세요!");
+        return;
+      }
+
+      clearInterval(gameState.timerInterval);
+      playSound('evolve-success');
+      try { confetti({ particleCount: 70, spread: 60 }); } catch(e) {}
+
+      const q = gameState.deck[gameState.currentIndex];
+      gameState.combo++;
+      if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+      gameState.correctCount++;
+
+      const timeBonus = gameState.timeLeft * 8;
+      const comboBonus = gameState.combo * 25;
+      const earned = 150 + timeBonus + comboBonus;
+      gameState.score += earned;
+
+      gameState.history.push({
+        title: q.title,
+        correct: true,
+        userChoice: `${q.targetName} 자석 스냅 달성`,
+        answer: q.targetName,
+        exp: q.clue
+      });
+
+      showSnapVerdictOverlay(true, `✨ [${q.targetName}] 자석 스냅 성공! (+${earned}점)`, `⚡ 스냅 콤보: ${gameState.combo} COMBO / 타임 보너스: +${timeBonus}점`, q.clue);
+    }
+
+    function showSnapVerdictOverlay(isPass, headline, subText, expText) {
+      const desk = document.getElementById('snap-desk');
+      const overlay = document.createElement('div');
+      overlay.className = `absolute inset-0 ${isPass ? 'bg-emerald-950/90' : 'bg-rose-950/90'} backdrop-blur-md rounded-3xl flex flex-col items-center justify-center p-6 text-center z-30 space-y-4 animate-fadeIn`;
+
+      overlay.innerHTML = `
+        <div class="px-6 py-2 rounded-2xl border-4 ${isPass ? 'border-emerald-400 bg-emerald-900/80 text-emerald-300' : 'border-rose-400 bg-rose-900/80 text-rose-300'} text-xl sm:text-2xl font-black uppercase tracking-wider shadow-2xl">
+          ${isPass ? 'MAGNETIC SNAP COMPLETE (진화 성공)' : 'SNAP FAILED (조건 불충분)'}
+        </div>
+
+        <div>
+          <h3 class="text-xl sm:text-2xl font-black text-white">${headline}</h3>
+          <p class="text-xs text-slate-300 mt-1">${subText}</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 max-w-lg text-left text-xs text-slate-300 space-y-1.5 leading-relaxed shadow-xl">
+          <p class="font-bold text-amber-400 flex items-center gap-1.5">
+            <i class="ph-bold ph-lightbulb"></i> 도형 성질 핵심 해설:
+          </p>
+          <p class="text-slate-200">${expText}</p>
+        </div>
+
+        <button id="btn-next-snap" class="px-8 py-3.5 rounded-2xl ${isPass ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'} text-white font-black text-sm transition shadow-xl flex items-center gap-2 hover:scale-105 active:scale-95">
+          <span>다음 스냅 챌린지</span>
+          <i class="ph-bold ph-arrow-right text-lg"></i>
+        </button>
+      `;
+
+      desk.appendChild(overlay);
+
+      document.getElementById('btn-next-snap').onclick = () => {
+        overlay.remove();
+        gameState.currentIndex++;
+        renderCurrentSnapMission();
+      };
+    }
+
+    /* -------------------------------------------------------------
+       9. 1-POINT LINK GEOMETRY MATH & MAGNETIC SNAP CANVAS ENGINE
+    ------------------------------------------------------------- */
+    function initSnapCanvasEvents() {
+      const canvas = document.getElementById('snap-canvas');
+      if (!canvas || canvas.dataset.hasEvents) return;
+      canvas.dataset.hasEvents = "true";
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (clientX - rect.left) * scaleX,
+          y: (clientY - rect.top) * scaleY
+        };
+      };
+
+      const onStart = (e) => {
+        if (!gameState.active && !isFreeSandbox) return;
+        const pos = getPos(e);
+        const handlePt = currentTelemetry.ptA || { x: 200, y: 120 };
+        // Check if clicked near golden handle A
+        if (Math.hypot(handlePt.x - pos.x, handlePt.y - pos.y) < 48) {
+          isDraggingHandle = true;
+        }
+      };
+
+      const onMove = (e) => {
+        if (!isDraggingHandle) return;
+        if (e.cancelable) e.preventDefault();
+        const pos = getPos(e);
+        const originD = currentTelemetry.ptD || { x: 140, y: 260 };
+
+        // Calculate Angle and Distance from D to A
+        const dx = pos.x - originD.x;
+        const dy = originD.y - pos.y; // Inverted canvas Y
+        let rawAngleRad = Math.atan2(dy, dx);
+        let rawAngleDeg = (rawAngleRad * 180) / Math.PI;
+
+        // Clamp angle between 45° and 135°
+        rawAngleDeg = Math.max(45, Math.min(135, rawAngleDeg));
+        morphHandle.angle = rawAngleDeg;
+
+        // Calculate side ratio from handle distance
+        const baseWidth = 240;
+        const currentArmLen = Math.hypot(dx, dy);
+        let rawRatio = baseWidth / Math.max(120, currentArmLen);
+        rawRatio = Math.max(0.9, Math.min(1.6, rawRatio));
+        morphHandle.sideRatio = rawRatio;
+
+        // Apply Magnetic Snap Checks!
+        applyMagneticSnap();
+        calculateAndDrawSnapCanvas();
+      };
+
+      const onEnd = () => {
+        isDraggingHandle = false;
+      };
+
+      canvas.addEventListener('mousedown', onStart);
+      canvas.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.addEventListener('touchstart', onStart, { passive: false });
+      canvas.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function applyMagneticSnap() {
+      let targets = [];
+      if (!isFreeSandbox && gameState.deck[gameState.currentIndex]) {
+        targets = gameState.deck[gameState.currentIndex].snapTargets;
+      } else {
+        // Free Sandbox has 2 default snap targets
+        targets = [
+          { type: "angle", targetVal: 90, tolerance: 4.0, label: "90° 직각 스냅" },
+          { type: "sideRatio", targetVal: 1.0, tolerance: 0.05, label: "1:1 마름모 스냅" }
+        ];
+      }
+
+      let allSnapped = true;
+      let snapTriggeredJustNow = false;
+
+      targets.forEach(t => {
+        if (t.type === "angle") {
+          const diff = Math.abs(morphHandle.angle - t.targetVal);
+          if (diff <= t.tolerance) {
+            morphHandle.angle = t.targetVal; // Magnetic snap lock!
+            if (!isCurrentlySnapped) snapTriggeredJustNow = true;
+          } else {
+            allSnapped = false;
+          }
+        } else if (t.type === "sideRatio") {
+          const diff = Math.abs(morphHandle.sideRatio - t.targetVal);
+          if (diff <= t.tolerance) {
+            morphHandle.sideRatio = t.targetVal; // Magnetic snap lock!
+            if (!isCurrentlySnapped) snapTriggeredJustNow = true;
+          } else {
+            allSnapped = false;
+          }
+        }
+      });
+
+      if (snapTriggeredJustNow && allSnapped) {
+        playSound('snap');
+        snapSparkTimer = 15;
+      }
+
+      isCurrentlySnapped = allSnapped;
+    }
+
+    function calculateAndDrawSnapCanvas() {
+      const canvas = document.getElementById('snap-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const w = canvas.width, h = canvas.height;
+      const baseWidth = 240;
+      const armLength = baseWidth / morphHandle.sideRatio;
+      const angleRad = (morphHandle.angle * Math.PI) / 180;
+
+      // Base bottom line (D -> C) anchored nicely in center bottom
+      const ptD = { x: 170, y: 270 };
+      const ptC = { x: ptD.x + baseWidth, y: ptD.y };
+
+      // Top control point A computed via 1-point link
+      const ptA = {
+        x: ptD.x + armLength * Math.cos(angleRad),
+        y: ptD.y - armLength * Math.sin(angleRad)
+      };
+
+      // Point B automatically constrained by parallelogram link (vector D->A = C->B)
+      const ptB = {
+        x: ptA.x + baseWidth,
+        y: ptA.y
+      };
+
+      // Telemetry Calculations
+      const dAB = Math.round(baseWidth);
+      const dAD = Math.round(armLength);
+      const dAC = Math.round(Math.hypot(ptC.x - ptA.x, ptC.y - ptA.y));
+      const dBD = Math.round(Math.hypot(ptD.x - ptB.x, ptD.y - ptB.y));
+      const angleA = morphHandle.angle.toFixed(1);
+      const sideRatio = morphHandle.sideRatio.toFixed(2);
+      const diagRatio = (dAC / Math.max(1, dBD)).toFixed(2);
+
+      currentTelemetry = { ptA, ptB, ptC, ptD, dAB, dAD, dAC, dBD, angleA, sideRatio };
+
+      // Update Telemetry HUD
+      document.getElementById('hud-snap-angle').textContent = `${angleA}° ${Math.abs(morphHandle.angle - 90) < 0.2 ? '⚡ (90.0° 직각)' : ''}`;
+      document.getElementById('hud-snap-side-ratio').textContent = `${sideRatio} ${Math.abs(morphHandle.sideRatio - 1.0) < 0.02 ? '⚡ (1.00 마름모)' : ''}`;
+      document.getElementById('hud-snap-diag-ratio').textContent = `${dAC} / ${dBD} ${Math.abs(dAC - dBD) < 3 ? '⚡ (길이 일치!)' : ''}`;
+      document.getElementById('hud-snap-diag-angle').textContent = `${(180 - morphHandle.angle).toFixed(1)}°`;
+
+      // Proximity & Checklist Update
+      const q = gameState.deck[gameState.currentIndex];
+      let proximityPct = 0;
+
+      if (q && q.snapTargets) {
+        let maxDev = 0;
+        q.snapTargets.forEach((t, i) => {
+          if (t.type === "angle") {
+            const dev = Math.abs(morphHandle.angle - t.targetVal);
+            maxDev += dev;
+            const isMet = dev <= t.tolerance;
+            const reqEl = document.getElementById(`snap-req-${i+1}`);
+            if (reqEl) {
+              reqEl.className = isMet ? "flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]" : "flex items-center gap-1.5 text-slate-400 font-medium text-[11px]";
+              reqEl.children[0].className = isMet ? "ph-bold ph-check-circle text-emerald-400" : "ph-bold ph-circle text-slate-600";
+            }
+          } else if (t.type === "sideRatio") {
+            const dev = Math.abs(morphHandle.sideRatio - t.targetVal) * 100;
+            maxDev += dev;
+            const isMet = Math.abs(morphHandle.sideRatio - t.targetVal) <= t.tolerance;
+            const reqEl = document.getElementById(`snap-req-${i+1}`);
+            if (reqEl) {
+              reqEl.className = isMet ? "flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]" : "flex items-center gap-1.5 text-slate-400 font-medium text-[11px]";
+              reqEl.children[0].className = isMet ? "ph-bold ph-check-circle text-emerald-400" : "ph-bold ph-circle text-slate-600";
+            }
+          }
+        });
+
+        proximityPct = isCurrentlySnapped ? 100 : Math.max(10, Math.min(95, Math.round(100 - maxDev * 2.2)));
+        document.getElementById('snap-proximity-bar').style.width = `${proximityPct}%`;
+        document.getElementById('snap-proximity-pct').textContent = `${proximityPct}%`;
+
+        const badge = document.getElementById('snap-feedback-badge');
+        const submitBtn = document.getElementById('btn-snap-lock-in');
+        if (isCurrentlySnapped) {
+          badge.classList.remove('hidden');
+          submitBtn.disabled = false;
+        } else {
+          badge.classList.add('hidden');
+          submitBtn.disabled = true;
+        }
+      }
+
+      // --- Draw Canvas Geometry & Magnet Guidelines ---
+      // Grid
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.1)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // Draw Magnetic Snap Guide Line (90° vertical line)
+      if (Math.abs(morphHandle.angle - 90) < 18) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ptD.x, ptD.y);
+        ctx.lineTo(ptD.x, ptD.y - armLength);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw Quadrilateral Body
+      ctx.strokeStyle = isCurrentlySnapped ? '#34d399' : '#38bdf8';
+      ctx.fillStyle = isCurrentlySnapped ? 'rgba(52, 211, 153, 0.25)' : 'rgba(56, 189, 248, 0.15)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(ptA.x, ptA.y);
+      ctx.lineTo(ptB.x, ptB.y);
+      ctx.lineTo(ptC.x, ptC.y);
+      ctx.lineTo(ptD.x, ptD.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Draw Diagonals
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(ptA.x, ptA.y); ctx.lineTo(ptC.x, ptC.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ptB.x, ptB.y); ctx.lineTo(ptD.x, ptD.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw Right Angle Box if near 90°
+      if (Math.abs(morphHandle.angle - 90) < 2) {
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ptD.x, ptD.y - 18, 18, 18);
+      }
+
+      // Draw Constrained Passive Handles (B, C, D)
+      [ptB, ptC, ptD].forEach((p, idx) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 12px Pretendard';
+        ctx.fillText(['B', 'C', 'D'][idx], p.x - 4, p.y - 12);
+      });
+
+      // Draw GOLDEN ACTIVE CONTROL HANDLE (Point A)
+      ctx.fillStyle = isCurrentlySnapped ? '#34d399' : '#fbbf24';
+      ctx.beginPath(); ctx.arc(ptA.x, ptA.y, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Handle Ripple Pulse
+      ctx.strokeStyle = isCurrentlySnapped ? 'rgba(52, 211, 153, 0.6)' : 'rgba(251, 191, 36, 0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ptA.x, ptA.y, 22, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'black 14px Pretendard';
+      ctx.fillText('A (✨핸들)', ptA.x - 18, ptA.y - 18);
+
+      // Spark Particles during snap
+      if (snapSparkTimer > 0) {
+        snapSparkTimer--;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const sparkAngle = (i * Math.PI) / 4;
+          const r1 = 20, r2 = 35;
+          ctx.beginPath();
+          ctx.moveTo(ptA.x + r1 * Math.cos(sparkAngle), ptA.y + r1 * Math.sin(sparkAngle));
+          ctx.lineTo(ptA.x + r2 * Math.cos(sparkAngle), ptA.y + r2 * Math.sin(sparkAngle));
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawCraftingMorphCanvas(shapeType, isEvolved) {
+      const canvas = document.getElementById('crafting-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const w = canvas.width, h = canvas.height;
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.12)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      let p1, p2, p3, p4;
+      if (shapeType === 'quadrilateral') {
+        p1 = { x: 100, y: 50 }; p2 = { x: 320, y: 65 }; p3 = { x: 350, y: 190 }; p4 = { x: 70, y: 180 };
+      } else if (shapeType === 'trapezoid' || shapeType === 'iso_trapezoid') {
+        p1 = { x: 130, y: 50 }; p2 = { x: 290, y: 50 }; p3 = { x: 350, y: 190 }; p4 = { x: 70, y: 190 };
+      } else if (shapeType === 'parallelogram') {
+        p1 = { x: 140, y: 50 }; p2 = { x: 350, y: 50 }; p3 = { x: 280, y: 190 }; p4 = { x: 70, y: 190 };
+      } else if (shapeType === 'rectangle') {
+        p1 = { x: 90, y: 55 }; p2 = { x: 330, y: 55 }; p3 = { x: 330, y: 185 }; p4 = { x: 90, y: 185 };
+      } else if (shapeType === 'rhombus') {
+        p1 = { x: 210, y: 35 }; p2 = { x: 340, y: 120 }; p3 = { x: 210, y: 205 }; p4 = { x: 80, y: 120 };
+      } else {
+        p1 = { x: 130, y: 45 }; p2 = { x: 290, y: 45 }; p3 = { x: 290, y: 205 }; p4 = { x: 130, y: 205 };
+      }
+
+      ctx.strokeStyle = isEvolved ? '#34d399' : '#c084fc';
+      ctx.fillStyle = isEvolved ? 'rgba(52, 211, 153, 0.18)' : 'rgba(192, 132, 252, 0.15)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p3.x, p3.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function getShapeKoreanName(type) {
+      const names = {
+        quadrilateral: "일반 사각형",
+        trapezoid: "사다리꼴",
+        iso_trapezoid: "등변사다리꼴",
+        parallelogram: "평행사변형",
+        rectangle: "직사각형",
+        rhombus: "마름모",
+        square: "정사각형"
+      };
+      return names[type] || "사각형";
+    }
+
+    /* -------------------------------------------------------------
+       10. 20-RECIPE CODEX MODAL & FILTERING
+    ------------------------------------------------------------- */
+    function openCodexModal() {
+      filterCodex('all');
+      openModal('modal-codex');
+    }
+
+    function filterCodex(cat) {
+      const container = document.getElementById('codex-grid');
+      container.innerHTML = '';
+
+      ['all', 'basic', 'square', 'midpoint'].forEach(c => {
+        const btn = document.getElementById('tab-codex-' + c);
+        if (btn) {
+          if (c === cat) btn.className = 'codex-tab px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold';
+          else btn.className = 'codex-tab px-2.5 py-1 rounded-lg text-slate-400 hover:text-white text-[11px]';
+        }
+      });
+
+      const filtered = (cat === 'all') ? RECIPES : RECIPES.filter(r => r.category === cat);
+      const totalUnlocked = unlockedRecipes.length;
+      const pct = Math.round((totalUnlocked / RECIPES.length) * 100);
+
+      document.getElementById('codex-progress').textContent = `달성률: ${totalUnlocked} / 20 (${pct}%)`;
+      document.getElementById('codex-progress-bar').style.width = `${pct}%`;
+
+      filtered.forEach((r) => {
+        const isUnlocked = unlockedRecipes.includes(r.id);
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border transition ${
+          isUnlocked 
+            ? 'bg-slate-900/90 border-indigo-500/50 text-white shadow-lg' 
+            : 'bg-slate-950/50 border-slate-800 text-slate-500 opacity-60'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[9px] px-1.5 py-0.2 rounded ${isUnlocked ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'bg-slate-900 text-slate-600'} font-mono-num font-bold">
+              ${r.id}
+            </span>
+            <span class="text-[10px] font-bold ${isUnlocked ? 'text-emerald-400' : 'text-slate-600'}">
+              ${isUnlocked ? '발견 완료 🔓' : '미발견 🔒'}
+            </span>
+          </div>
+          <h4 class="font-black text-xs ${isUnlocked ? 'text-white' : 'text-slate-500'}">${r.title}</h4>
+          <p class="text-[10px] text-purple-300 font-bold mt-0.5">${getShapeKoreanName(r.fromShape)} ➔ ${getShapeKoreanName(r.toShape)}</p>
+          <p class="text-[10px] ${isUnlocked ? 'text-slate-300' : 'text-slate-600'} leading-tight mt-1">${isUnlocked ? r.desc : '연금술 조합대에서 올바른 룬을 장착하여 해금하세요.'}</p>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function finishGameSession() {
+      clearInterval(gameState.timerInterval);
+      playSound('level-up');
+      showScreen('result');
+
+      const totalQ = gameState.deck.length;
+      const accuracyPct = Math.round((gameState.correctCount / Math.max(totalQ, 1)) * 100);
+      const isCleared = (accuracyPct >= 70);
+
+      const stageKey = `${currentMode === 'crafting' ? 'craft' : 'drag'}_s${currentStage}`;
+      const prevBest = stageBestScores[stageKey] || 0;
+      let isNewStageRecord = false;
+
+      if (gameState.score > prevBest) {
+        stageBestScores[stageKey] = gameState.score;
+        isNewStageRecord = true;
+      }
+
+      if (isCleared && currentStage === 1) {
+        if (currentMode === 'crafting') stageProgress.craftStage1Cleared = true;
+        else if (currentMode === 'sandbox') stageProgress.dragStage1Cleared = true;
+      }
+
+      updateUserProfileUI();
+      const { currentTier } = getTitleInfo(currentUser.totalScore);
+
+      const nextStageBtn = document.getElementById('btn-next-stage-unlock');
+      const stageBadge = document.getElementById('result-stage-badge');
+      stageBadge.textContent = `${currentMode === 'crafting' ? '12종 룬 크래프팅' : '1점 링크 자석 스냅'} STAGE ${currentStage}`;
+
+      if (currentStage === 1 && isCleared) {
+        document.getElementById('result-title').textContent = "🎉 STAGE 1 클리어! STAGE 2 해금!";
+        document.getElementById('result-subtitle').textContent = `정답률 ${accuracyPct}% 달성! ${isNewStageRecord ? '★ 최고 기록 갱신!' : ''} 이제 STAGE 2에 도전하세요.`;
+        if (nextStageBtn) nextStageBtn.classList.remove('hidden');
+      } else if (currentStage === 2 && isCleared) {
+        document.getElementById('result-title').textContent = "🏆 사각형 진화 전 단계 정복 완료!";
+        document.getElementById('result-subtitle').textContent = `STAGE 2까지 완벽히 마스터했습니다! ${isNewStageRecord ? '★ 최고 기록 갱신!' : ''}`;
+        if (nextStageBtn) nextStageBtn.classList.add('hidden');
+      } else {
+        document.getElementById('result-title').textContent = "🧠 수련 종료! 70% 통과 기준 도전";
+        document.getElementById('result-subtitle').textContent = `정답률 ${accuracyPct}%. 복습 후 다시 도전하세요!`;
+        if (nextStageBtn) nextStageBtn.classList.add('hidden');
+      }
+
+      document.getElementById('result-score').textContent = `${gameState.score.toLocaleString()}점`;
+      document.getElementById('result-stage-best').textContent = `${stageBestScores[stageKey].toLocaleString()}점`;
+      document.getElementById('result-total-score').textContent = `${currentUser.totalScore.toLocaleString()}점`;
+      document.getElementById('result-tier-name').textContent = currentTier.name;
+
+      if (isCleared) {
+        try { confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } }); } catch(e) {}
+      }
+
+      const reviewBox = document.getElementById('result-review-list');
+      reviewBox.innerHTML = '';
+      gameState.history.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = `p-3 rounded-xl border ${item.correct ? 'bg-purple-950/40 border-purple-800/50 text-purple-200' : 'bg-rose-950/40 border-rose-800/50 text-rose-200'} space-y-1`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-[11px]">
+            <span>M${idx + 1}. ${item.title}</span>
+            <span>${item.correct ? '✅ 성공' : '❌ 실패'}</span>
+          </div>
+          <p class="text-slate-300 text-[11px]">수행 결과: <strong>${item.userChoice}</strong> / 정답 공식: <strong>${item.answer}</strong></p>
+          <p class="text-slate-400 text-[10px] leading-tight">${item.exp}</p>
+        `;
+        reviewBox.appendChild(div);
+      });
+
+      syncResultToCloud(currentUser.totalScore, `${accuracyPct}%`, gameState.maxCombo, currentTier.name);
+    }
+
+    async function syncResultToCloud(totalScore, accuracy, maxCombo, titleName) {
+      const statusText = document.getElementById('cloud-status-text');
+      const statusPill = document.getElementById('cloud-status-pill');
+
+      statusText.textContent = "구글 스프레드시트 랭킹 시스템에 합산 점수 업로드 중...";
+      statusPill.textContent = "동기화 중";
+      statusPill.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+
+      const payload = {
+        grade: currentUser.grade,
+        classNum: currentUser.classNum,
+        studentNo: currentUser.studentNo,
+        name: currentUser.name,
+        score: totalScore,
+        title: titleName,
+        accuracy: accuracy,
+        maxCombo: maxCombo
+      };
+
+      try {
+        await fetch(GOOGLE_SHEET_API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        statusText.textContent = "구글 스프레드시트에 합산 최고 기록이 성공적으로 동기화되었습니다!";
+        statusPill.textContent = "동기화 완료";
+        statusPill.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+      } catch (err) {
+        statusText.textContent = "오프라인으로 로컬 기록되었습니다.";
+        statusPill.textContent = "로컬 완료";
+        statusPill.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-300";
+      }
+    }
+
+    function handleNextStageFromReport() {
+      if (currentMode === 'crafting') startCraftingStage(2);
+      else startSnapSandboxStage(2);
+    }
+
+    function restartCurrentGame() {
+      if (currentMode === 'crafting') startCraftingStage(currentStage);
+      else startSnapSandboxStage(currentStage);
+    }
+
+    function confirmExit() {
+      showNoticeModal(
+        'ph-warning-circle',
+        'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+        '도전 중단',
+        '진행 중인 사각형 연구를 중단하고 메인 연구소로 돌아가시겠습니까?',
+        () => {
+          clearInterval(gameState.timerInterval);
+          showScreen('home');
+        }
+      );
+    }
+
+    /* -------------------------------------------------------------
+       11. MODAL & LEADERBOARD CONTROLS
+    ------------------------------------------------------------- */
+    async function openLeaderboardModal() {
+      openModal('modal-leaderboard');
+      await fetchLeaderboard();
+    }
+
+    async function fetchLeaderboard() {
+      const tbody = document.getElementById('leaderboard-table-body');
+      const syncTimeEl = document.getElementById('leaderboard-sync-time');
+      const footerInfo = document.getElementById('leaderboard-footer-info');
+
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400"><i class="ph-bold ph-spinner animate-spin text-lg"></i><br>구글 시트 실시간 랭킹 로딩 중...</td></tr>`;
+
+      let rawRankings = [];
+      try {
+        const res = await fetch(GOOGLE_SHEET_API_URL);
+        const data = await res.json();
+        if (data && data.rankings) {
+          rawRankings = data.rankings;
+          syncTimeEl.textContent = `구글 시트 연동 완료 (${new Date().toLocaleTimeString()})`;
+        }
+      } catch (e) {
+        syncTimeEl.textContent = "랭킹 로딩 실패 (네트워크를 확인하세요)";
+      }
+
+      tbody.innerHTML = '';
+      if (!rawRankings || rawRankings.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400">아직 등록된 크래프터가 없습니다. 1위의 주인공이 되어보세요!</td></tr>`;
+        return;
+      }
+
+      const bestScoreMap = new Map();
+      rawRankings.forEach(item => {
+        const g = String(item.grade || "2").trim();
+        const c = String(item.classNum || "1").trim();
+        const n = String(item.studentNo || "1").trim();
+        const name = String(item.name || "").trim();
+        const score = Number(item.score) || 0;
+        const studentKey = `${g}_${c}_${n}_${name}`;
+
+        if (!bestScoreMap.has(studentKey)) bestScoreMap.set(studentKey, { ...item, score: score });
+        else {
+          const existing = bestScoreMap.get(studentKey);
+          if (score > existing.score) bestScoreMap.set(studentKey, { ...item, score: score });
+        }
+      });
+
+      const uniqueRankings = Array.from(bestScoreMap.values());
+      uniqueRankings.sort((a, b) => b.score - a.score);
+
+      let myRankFound = "--";
+      uniqueRankings.forEach((item, index) => {
+        const rank = index + 1;
+        const isMe = (
+          String(item.name).trim() === String(currentUser.name).trim() &&
+          String(item.classNum).trim() === String(currentUser.classNum).trim() &&
+          String(item.studentNo).trim() === String(currentUser.studentNo).trim() &&
+          String(item.grade).trim() === String(currentUser.grade).trim()
+        );
+
+        if (isMe && myRankFound === "--") myRankFound = `${rank}위`;
+
+        let medalBadge = `<span class="font-mono text-slate-400 font-bold">${rank}</span>`;
+        if (rank === 1) medalBadge = `<span class="text-amber-400 text-sm"><i class="ph-fill ph-trophy"></i> 1</span>`;
+        else if (rank === 2) medalBadge = `<span class="text-slate-300 text-sm"><i class="ph-fill ph-medal"></i> 2</span>`;
+        else if (rank === 3) medalBadge = `<span class="text-amber-600 text-sm"><i class="ph-fill ph-medal"></i> 3</span>`;
+
+        const tr = document.createElement('tr');
+        tr.className = `${isMe ? 'bg-purple-950/40 font-bold text-white border-l-4 border-purple-400' : 'hover:bg-slate-800/40 text-slate-300'}`;
+        tr.innerHTML = `
+          <td class="p-3">${medalBadge}</td>
+          <td class="p-3">
+            <div class="flex items-center gap-1.5">
+              <span>${item.name}</span>
+              <span class="text-[10px] text-slate-500 font-mono-num">(${item.grade || '2'}-${item.classNum || '1'} ${item.studentNo || '1'}번)</span>
+            </div>
+          </td>
+          <td class="p-3">
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-purple-300">${item.title || 'Lv.1'}</span>
+          </td>
+          <td class="p-3 text-right font-black text-amber-400 font-mono-num">${(item.score || 0).toLocaleString()}점</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      footerInfo.textContent = `내 순위: ${myRankFound} (크래프터: ${currentUser.name})`;
+    }
+
+    function openTitlesModal() {
+      const container = document.getElementById('titles-grid-container');
+      container.innerHTML = '';
+      const { currentTier } = getTitleInfo(currentUser.totalScore);
+
+      TITLES_20.forEach(t => {
+        const isUnlocked = currentUser.totalScore >= t.minScore;
+        const isCurrent = currentTier.level === t.level;
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border transition ${
+          isCurrent 
+            ? 'bg-gradient-to-r from-purple-950 to-indigo-950 border-purple-400 shadow-lg shadow-purple-500/20' 
+            : isUnlocked 
+              ? 'bg-slate-800/70 border-slate-700' 
+              : 'bg-slate-950/40 border-slate-800/50 opacity-60'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg ${isUnlocked ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-slate-800 text-slate-500'} flex items-center justify-center font-black text-xs font-mono-num">
+                ${t.level}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold ${isUnlocked ? 'text-white' : 'text-slate-500'} text-xs">${t.name}</span>
+                  ${isCurrent ? '<span class="text-[9px] px-1.5 py-0.2 rounded-full bg-purple-500 text-white font-black">현재 칭호</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${t.desc}</p>
+              </div>
+            </div>
+            <div class="text-right font-mono-num">
+              <span class="text-[11px] font-bold ${isUnlocked ? 'text-amber-400' : 'text-slate-500'}">${t.minScore.toLocaleString()}점</span>
+              <p class="text-[9px] ${isUnlocked ? 'text-emerald-400' : 'text-slate-600'}">${isUnlocked ? '해금됨 🔓' : '잠김 🔒'}</p>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      openModal('modal-titles');
+    }
+
+    function openProfileModal() { openLoginModal(); }
+    function openLoginModal() {
+      document.getElementById('input-grade').value = currentUser.grade;
+      document.getElementById('input-class').value = currentUser.classNum;
+      document.getElementById('input-no').value = currentUser.studentNo;
+      document.getElementById('input-name').value = (currentUser.name === '신임 크래프터') ? '' : currentUser.name;
+      openModal('modal-login');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      currentUser.grade = document.getElementById('input-grade').value;
+      currentUser.classNum = document.getElementById('input-class').value;
+      currentUser.studentNo = document.getElementById('input-no').value;
+      currentUser.name = document.getElementById('input-name').value.trim() || '신임 크래프터';
+
+      updateUserProfileUI();
+      closeModal('modal-login');
+      showToast(`크래프터 [${currentUser.name}]님 등록 완료! 🎖️`);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function showNoticeModal(iconClass, iconStyle, title, msg, onConfirm) {
+      const modal = document.getElementById('modal-notice');
+      const iconWrap = document.getElementById('notice-icon');
+      const titleEl = document.getElementById('notice-title');
+      const msgEl = document.getElementById('notice-msg');
+      const actionsEl = document.getElementById('notice-actions');
+
+      iconWrap.className = `w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-3xl ${iconStyle}`;
+      iconWrap.innerHTML = `<i class="ph-bold ${iconClass}"></i>`;
+      titleEl.textContent = title;
+      msgEl.textContent = msg;
+
+      actionsEl.innerHTML = '';
+      if (onConfirm) {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition';
+        cancelBtn.textContent = '취소';
+        cancelBtn.onclick = () => closeModal('modal-notice');
+
+        const okBtn = document.createElement('button');
+        okBtn.className = 'flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition shadow-md';
+        okBtn.textContent = '확인';
+        okBtn.onclick = () => { closeModal('modal-notice'); onConfirm(); };
+
+        actionsEl.appendChild(cancelBtn);
+        actionsEl.appendChild(okBtn);
+      } else {
+        const okBtn = document.createElement('button');
+        okBtn.className = 'w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition';
+        okBtn.textContent = '확인';
+        okBtn.onclick = () => closeModal('modal-notice');
+        actionsEl.appendChild(okBtn);
+      }
+      openModal('modal-notice');
+    }
+
+    function showToast(msg) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-5 right-5 bg-slate-800 border border-purple-500/40 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-2xl z-50 animate-bounce flex items-center gap-2';
+      toast.innerHTML = `<i class="ph-fill ph-bell-simple-ringing text-purple-400 text-base"></i> <span>${msg}</span>`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2600);
+    }
+
+    /* -------------------------------------------------------------
+       12. INITIALIZATION ONLOAD
+    ------------------------------------------------------------- */
+    window.onload = function() {
+      try {
+        const cachedUser = sessionStorage.getItem('geo_quad_user');
+        if (cachedUser) currentUser = Object.assign(currentUser, JSON.parse(cachedUser));
+        const cachedStageBests = sessionStorage.getItem('geo_quad_stage_bests');
+        if (cachedStageBests) stageBestScores = Object.assign(stageBestScores, JSON.parse(cachedStageBests));
+        const cachedStages = sessionStorage.getItem('geo_quad_stages');
+        if (cachedStages) stageProgress = Object.assign(stageProgress, JSON.parse(cachedStages));
+      } catch(e) {}
+
+      updateUserProfileUI();
+      showScreen('home');
+    };
+  </script>
+</body>
+</html>
